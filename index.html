@@ -345,6 +345,108 @@
   }
   .talentNext b{color:#e8c483;font-weight:700;}
 
+  /* ---------- 排行榜 ---------- */
+  #btnRank{position:absolute;top:.6em;left:.6em;z-index:7;}
+  .rank-title{
+    font-size:1.55em;font-weight:900;
+    letter-spacing:.22em;text-indent:.22em;
+    margin-bottom:.6em;
+    background:linear-gradient(180deg,#fff8e2 6%,#ffd98a 48%,#ffab4d 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 22px rgba(255,190,90,.42));
+  }
+  .rankTabs{
+    display:flex;gap:.3em;width:100%;max-width:17.5em;
+    margin:.1em 0 .7em;padding:.22em;
+    border-radius:1em;background:rgba(8,15,30,.62);
+    border:1px solid rgba(120,160,255,.13);
+  }
+  .rankTab{
+    flex:1;border:none;background:transparent;font-family:inherit;
+    font-size:.62em;font-weight:800;letter-spacing:.08em;
+    color:#8497b9;padding:.7em .2em;border-radius:.78em;cursor:pointer;
+    transition:background .2s, color .2s, box-shadow .2s;
+  }
+  .rankTab:hover{color:#cfe2ff;}
+  .rankTab.on{
+    color:#e6f6ff;
+    background:linear-gradient(180deg,rgba(120,200,255,.24),rgba(60,140,225,.12));
+    box-shadow:inset 0 0 0 1px rgba(140,215,255,.45);
+  }
+  .rankList{
+    width:100%;max-width:20.5em;max-height:19em;
+    overflow-y:auto;overscroll-behavior:contain;
+    border-radius:.85em;
+    background:rgba(6,11,22,.5);
+    border:1px solid rgba(120,160,255,.12);
+    padding:.35em;margin-bottom:.7em;
+    touch-action:pan-y;-webkit-overflow-scrolling:touch;
+  }
+  .rankList::-webkit-scrollbar{width:4px;}
+  .rankList::-webkit-scrollbar-thumb{background:rgba(120,170,255,.28);border-radius:2px;}
+  .rankRow{
+    display:flex;align-items:center;gap:.45em;
+    padding:.45em .45em;border-radius:.5em;font-size:.6em;
+  }
+  .rankRow + .rankRow{border-top:1px solid rgba(120,160,255,.06);}
+  .rankRow.me{background:rgba(95,224,255,.1);box-shadow:inset 0 0 0 1px rgba(95,224,255,.3);}
+  .rankNo{
+    width:1.8em;text-align:center;font-weight:900;
+    color:#6d82a8;font-variant-numeric:tabular-nums;
+  }
+  .rankRow.r1 .rankNo{color:#ffd98a;text-shadow:0 0 10px rgba(255,190,90,.65);}
+  .rankRow.r2 .rankNo{color:#dbe8f9;}
+  .rankRow.r3 .rankNo{color:#e0a878;}
+  .rankName{
+    flex:1;min-width:0;text-align:left;color:#d6e6fb;font-weight:700;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .rankMeta{color:#67799b;white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .rankDepth{
+    color:#8fd8ff;font-weight:900;min-width:2.9em;
+    text-align:right;font-variant-numeric:tabular-nums;
+  }
+  .rankDepth small{color:#67799b;font-weight:600;font-size:.78em;margin-left:.12em;}
+  .rankEmpty{
+    padding:2.4em .8em;text-align:center;
+    color:#6d82a8;font-size:.6em;line-height:1.8;
+  }
+  .rankEmpty b{color:#9fc4e8;font-weight:700;}
+
+  /* ---------- 上榜 ---------- */
+  .submitRow{
+    display:flex;gap:.45em;width:100%;max-width:15em;margin:0 auto .45em;
+  }
+  .nameInput{
+    flex:1;min-width:0;
+    font-family:inherit;font-size:.62em;
+    padding:.62em .8em;border-radius:.6em;
+    border:1px solid rgba(130,170,255,.22);
+    background:rgba(8,14,28,.62);
+    color:#e8f2ff;outline:none;
+    transition:border-color .2s, box-shadow .2s;
+  }
+  .nameInput::placeholder{color:#5b6d90;}
+  .nameInput:focus{
+    border-color:rgba(140,215,255,.6);
+    box-shadow:0 0 0 2px rgba(90,190,255,.16);
+  }
+  .btn.mini{
+    font-size:.62em;padding:.72em 1em;
+    letter-spacing:.06em;text-indent:.06em;
+    flex-shrink:0;
+  }
+  .btn.mini:disabled{
+    opacity:.5;cursor:not-allowed;filter:grayscale(.4);
+    transform:none;box-shadow:none;
+  }
+  .submitState{
+    font-size:.54em;color:#7f93b8;
+    min-height:1.3em;margin-bottom:.75em;letter-spacing:.02em;
+  }
+  .submitState.ok{color:#8ff0c0;}
+  .submitState.bad{color:#ff9a8f;}
+
   /* ---------- 入场动画 ---------- */
   .screen > *{animation:fadeUp .5s cubic-bezier(.16,1,.3,1) both;}
   .screen > *:nth-child(1){animation-delay:.01s;}
@@ -384,6 +486,14 @@
       </svg>
     </button>
   </div>
+
+  <button id="btnRank" class="hudBtn hide" aria-label="排行榜">
+    <svg viewBox="0 0 24 24">
+      <path d="M7.4 4h9.2v3.7a4.6 4.6 0 0 1-9.2 0V4z"/>
+      <path class="stroke" d="M7.4 5.3H5.1a1 1 0 0 0-1 1.1c.18 2.1 1.55 3.7 3.7 4.1M16.6 5.3h2.3a1 1 0 0 1 1 1.1c-.18 2.1-1.55 3.7-3.7 4.1"/>
+      <path class="stroke" d="M12 12.4v4M8.7 19.9h6.6"/>
+    </svg>
+  </button>
 
   <div id="ui">
     <div class="screen" id="screenStart">
@@ -459,6 +569,13 @@
         <div><span>拾取道具</span><b id="overPick">0</b></div>
       </div>
       <div class="newrec hide" id="newRec">新 纪 录</div>
+      <div class="submitWrap" id="submitWrap">
+        <div class="submitRow">
+          <input class="nameInput" id="nameInput" maxlength="12" placeholder="昵称，最多 12 字" autocomplete="off" spellcheck="false" />
+          <button class="btn mini" id="btnSubmit">上 榜</button>
+        </div>
+        <div class="submitState" id="submitState"></div>
+      </div>
       <div class="btnStack">
         <button class="btn" id="btnRetry">再 来 一 次</button>
         <button class="btn ghost" id="btnHomeOver">回到首页</button>
@@ -480,6 +597,23 @@
       <div class="btnStack">
         <button class="btn" id="btnWinAgain">再 下 一 次</button>
         <button class="btn ghost" id="btnHomeWin">回到首页</button>
+      </div>
+    </div>
+
+    <div class="screen hide" id="screenRank">
+      <div class="kicker">Leaderboard</div>
+      <h2 class="rank-title">排 行 榜</h2>
+      <div class="rankTabs" id="rankTabs">
+        <button class="rankTab on" data-mode="classic">999 挑战</button>
+        <button class="rankTab" data-mode="endless">无尽深渊</button>
+      </div>
+      <div class="rankList" id="rankList">
+        <div class="rankEmpty">加载中…</div>
+      </div>
+      <div class="submitState" id="rankState"></div>
+      <div class="btnRow">
+        <button class="btn ghost" id="btnRankClose">关 闭</button>
+        <button class="btn ghost" id="btnRankReload">刷 新</button>
       </div>
     </div>
   </div>
@@ -522,8 +656,10 @@
     pause: $('screenPause'),
     over: $('screenOver'),
     win: $('screenWin'),
+    rank: $('screenRank'),
   };
   const btnPause = $('btnPause');
+  const btnRank = $('btnRank');
   const btnSound = $('btnSound');
   const bestVal = $('bestVal');
   const charList = $('charList');
@@ -554,9 +690,9 @@
       id: 'ajiu',
       name: '阿九',
       title: '新手旅人',
-      desc: '多背一颗心，摔得起。',
-      hearts: 4,
-      skill: { type: 'extraHeart' },
+      desc: '血最厚，而且每局能免死复活一次，复活时清空岩浆和弹道。',
+      hearts: 5,
+      skill: { type: 'revive', heal: 2 },
       skins: [
         { name: '青空', variant: 0, body: ['#b6f7ff', '#67d6f8', '#2a9fd1'], eye: '#08263a' },
         { name: '落日', variant: 1, body: ['#ffe0a3', '#ffab4d', '#d97420'], eye: '#3a1e08' },
@@ -567,9 +703,9 @@
       id: 'miao',
       name: '喵呜',
       title: '轻身猫娘',
-      desc: '横移速度 +30%，空中更灵活。',
+      desc: '冲刺不消耗充能，2.2 秒冷却随时闪；横移 +25%，空中更灵活。',
       hearts: 3,
-      skill: { type: 'agile', moveMul: 1.3, airAccelMul: 1.55 },
+      skill: { type: 'dashMaster', cd: 2.2, moveMul: 1.25, airAccelMul: 1.5 },
       skins: [
         { name: '奶糖', variant: 0, body: ['#fff7fa', '#ffd0e0', '#e09ab5'], eye: '#3a1220' },
         { name: '樱花', variant: 1, body: ['#ffe8f2', '#ffb3d1', '#d4709a'], eye: '#42121f' },
@@ -580,9 +716,9 @@
       id: 'tiedan',
       name: '铁蛋',
       title: '装甲机兵',
-      desc: '每 16 秒充能一层护盾，可挡一次伤害。',
+      desc: '开局 2 层护盾（上限 3），16 秒补一层；碎盾时震落周围弹道。',
       hearts: 3,
-      skill: { type: 'shield', charge: 16 },
+      skill: { type: 'armor', start: 2, cap: 3, charge: 16, blast: 300 },
       skins: [
         { name: '钢灰', variant: 0, body: ['#e6ecf6', '#a2b0c4', '#5c6b80'], eye: '#0a1a2a' },
         { name: '军绿', variant: 1, body: ['#dce8c6', '#93ac6e', '#5a7141'], eye: '#14200a' },
@@ -593,9 +729,9 @@
       id: 'tanhuang',
       name: '弹簧',
       title: '蹦床小子',
-      desc: '弹簧弹力 +60%，弹起后短暂无敌。',
+      desc: '弹簧弹起高度 +75%，腾空瞬间无敌 1.8 秒并震落附近弹道。',
       hearts: 3,
-      skill: { type: 'springBoost', mul: 1.6 },
+      skill: { type: 'springBoost', mul: 1.75, invuln: 1.8, blast: 240 },
       skins: [
         { name: '柠檬', variant: 0, body: ['#fffbbf', '#ffe066', '#d4a51a'], eye: '#4a3208' },
         { name: '薄荷', variant: 1, body: ['#c8ffe8', '#6ee0b0', '#2f9c72'], eye: '#08261c' },
@@ -606,9 +742,9 @@
       id: 'huaxiang',
       name: '滑翔',
       title: '风之信使',
-      desc: '按住方向时下坠减速 45%，落地更从容。',
+      desc: '按住方向时几乎悬停（下坠 ≤190px/s），此时弹道命中判定减半。',
       hearts: 3,
-      skill: { type: 'glide', slow: 0.55 },
+      skill: { type: 'glide', cap: 190, hitMul: 0.5, moveMul: 1.1 },
       skins: [
         { name: '晴空', variant: 0, body: ['#d6f0ff', '#8ec9f0', '#4a8fc0'], eye: '#0a2438' },
         { name: '晚霞', variant: 1, body: ['#ffdcc6', '#ffa17d', '#c9603f'], eye: '#3a180c' },
@@ -619,11 +755,11 @@
 
   // 开始界面上的特技短标签
   const SKILL_SHORT = {
-    ajiu: '多带一颗心',
-    miao: '移速 +30%',
-    tiedan: '自动充能护盾',
-    tanhuang: '弹力 +60%',
-    huaxiang: '按住减速下坠',
+    ajiu: '免死复活 · 5 心',
+    miao: '免费冲刺 · 2.2s',
+    tiedan: '3 层护盾 · 碎盾清弹',
+    tanhuang: '超高弹 · 1.8s 无敌',
+    huaxiang: '近悬停 · 难命中',
   };
 
   /* =========================================================
@@ -633,9 +769,9 @@
   const TALENT_MAX = 5;
   const TALENTS = [
     { name: '坚毅', desc: '生命上限 +1' },
-    { name: '轻步', desc: '横移与空中控制 +15%' },
+    { name: '轻步', desc: '横移与空中控制 +20%' },
     { name: '疾风', desc: '开局自带 1 次冲刺，无敌更久' },
-    { name: '护佑', desc: '每 40 秒自动获得一层护盾' },
+    { name: '护佑', desc: '每 15 秒自动获得一层护盾（上限 3）' },
     { name: '深渊之眼', desc: '弹道预警更久，岩浆慢 15%' },
   ];
 
@@ -813,7 +949,9 @@
     projHit: 0,
     dashHint: false,
     talent: 0,
-    talentShieldT: 40,
+    talentShieldT: 15,
+    dashCd: 0,
+    reviveUsed: false,
   };
 
   const buffs = { wing: 0, flip: 0, shield: 0, frost: 0, magnet: 0, slow: 0 };
@@ -867,6 +1005,7 @@
     bounced: false,
     dashT: 0,
     dashDir: 1,
+    gliding: false,
   };
 
   let platforms = [];
@@ -1281,12 +1420,15 @@
     buffs.slow = 0;
 
     const ch = curChar();
+    const sk = ch.skill;
     G.maxHearts = ch.hearts + (G.talent >= 1 ? 1 : 0);
     G.hearts = G.maxHearts;
-    G.shield = 0;
-    G.shieldTimer = ch.skill.type === 'shield' ? ch.skill.charge : 0;
+    G.shield = sk.type === 'armor' ? sk.start : 0;
+    G.shieldTimer = sk.type === 'armor' ? sk.charge : 0;
     G.dash = G.talent >= 3 ? 1 : 0;
-    G.talentShieldT = 40;
+    G.dashCd = 0;
+    G.reviveUsed = false;
+    G.talentShieldT = 15;
 
     const startY = 210;
     const start = {
@@ -1337,6 +1479,7 @@
     ui.classList.toggle('hide', !name);
     for (const k in screens) screens[k].classList.toggle('hide', k !== name);
     btnPause.classList.toggle('hide', G.state !== 'playing');
+    btnRank.classList.toggle('hide', name !== 'start');
   }
 
   function startGame() {
@@ -1403,6 +1546,8 @@
     $('newRec').classList.toggle('hide', !isNew);
     touchX = null;
     touchId = null;
+    mountSubmit('over');
+    prepareSubmit();
     showScreen('over');
   }
 
@@ -1429,6 +1574,8 @@
     $('winTime').textContent = fmtTime(G.elapsed);
     $('winLife').textContent = G.hearts + ' / ' + G.maxHearts;
     $('winCombo').textContent = G.maxCombo;
+    mountSubmit('win');
+    prepareSubmit();
     showScreen('win');
   }
 
@@ -1529,7 +1676,7 @@
     const nt = performance.now();
 
     // 双击（300ms 内、位置接近）触发冲刺
-    if (G.dash > 0 && nt - lastTapT < 300 && Math.abs(nx - lastTapX) < 80) {
+    if (canDashNow() && nt - lastTapT < 300 && Math.abs(nx - lastTapX) < 80) {
       lastTapT = 0;
       tryDash(nx > player.x + player.w / 2 ? 1 : -1);
       e.preventDefault();
@@ -1715,6 +1862,259 @@
     burst(player.x + player.w / 2, player.y + player.h / 2, 28, '#ffd98a', 270);
     sfx.win();
   }
+
+  /* =========================================================
+     在线排行榜（WorkBuddy 云服务数据库）
+     ========================================================= */
+  const CLOUD_CFG = {
+    endpoint: 'https://down999.app.workbuddy.host',
+    publishableKey: 'wbpk_X1PmvOi1Qp0NxtoDjla43d_QnpFnZfZ3yHclA5euGHD5AiA3EJIVlnd',
+    oauthRelayBaseUrl: 'https://www.workbuddy.cn/v2/as/genie-baas/oauth',
+  };
+  const SCORE_TABLE = 'down999_scores';
+  const MIN_SUBMIT_DEPTH = 20;
+
+  let cloudClient = null;
+  let sdkPromise = null;
+  let rankMode = 'classic';
+  let rankBusy = false;
+  let submitting = false;
+  let myName = '';
+  try { myName = localStorage.getItem('down999_name') || ''; } catch (e) {}
+
+  // SDK 体积不小，等真的要用排行榜时再从 CDN 拉
+  function loadSdk() {
+    if (window.WorkBuddyCloud) return Promise.resolve();
+    if (sdkPromise) return sdkPromise;
+    sdkPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js';
+      s.async = true;
+      s.onload = () => (window.WorkBuddyCloud ? resolve() : reject(new Error('SDK 未就绪')));
+      s.onerror = () => reject(new Error('SDK 加载失败'));
+      document.head.appendChild(s);
+    });
+    return sdkPromise;
+  }
+
+  async function getCloud() {
+    if (cloudClient) return cloudClient;
+    await loadSdk();
+    cloudClient = window.WorkBuddyCloud.createWorkBuddyCloud({
+      endpoint: CLOUD_CFG.endpoint,
+      publishableKey: CLOUD_CFG.publishableKey,
+      oauthRelayBaseUrl: CLOUD_CFG.oauthRelayBaseUrl,
+    });
+    return cloudClient;
+  }
+
+  async function fetchTopScores(mode) {
+    const cloud = await getCloud();
+    const { data, error } = await cloud.database
+      .from(SCORE_TABLE)
+      .select('player,depth,char_id,talent,elapsed,max_combo')
+      .eq('mode', mode)
+      .order('depth', { ascending: false })
+      .order('elapsed', { ascending: true })
+      .limit(20);
+    if (error) throw error;
+    return data || [];
+  }
+
+  async function submitScore(rec) {
+    const cloud = await getCloud();
+    const { error } = await cloud.database.from(SCORE_TABLE).insert(rec);
+    if (error) throw error;
+
+    // 名次 = 比我深的人数 + 1
+    const { count, error: e2 } = await cloud.database
+      .from(SCORE_TABLE)
+      .select('id', { count: 'exact', head: true })
+      .eq('mode', rec.mode)
+      .gt('depth', rec.depth);
+    if (e2) throw e2;
+    return (count || 0) + 1;
+  }
+
+  function cloudErrText(e) {
+    const msg = (e && (e.message || e.error_description || e.msg || e.hint)) || '';
+    if (!msg) return '排行榜暂时连不上，等会儿再试';
+    if (/SDK|Failed to load|NetworkError|fetch|Load failed/i.test(msg)) {
+      return '云端脚本没加载出来，检查网络后重试';
+    }
+    if (/401|403|row-level|permission|denied|42501|JWT|apikey/i.test(msg)) {
+      return '这个访问地址不被排行榜接受（请用 workbuddy 发布版打开）';
+    }
+    return '排行榜出错了：' + String(msg).slice(0, 56);
+  }
+
+  function escHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+  }
+
+  function rankRowHtml(r, i) {
+    const cls = 'rankRow'
+      + (i < 3 ? ' r' + (i + 1) : '')
+      + (myName && r.player === myName ? ' me' : '');
+    return '<div class="' + cls + '">'
+      + '<span class="rankNo">' + (i + 1) + '</span>'
+      + '<span class="rankName">' + escHtml(r.player) + '</span>'
+      + '<span class="rankMeta">' + fmtTime(r.elapsed || 0) + '</span>'
+      + '<span class="rankDepth">' + (r.depth | 0) + '<small>层</small></span>'
+      + '</div>';
+  }
+
+  function syncRankTabs() {
+    const tabs = $('rankTabs').querySelectorAll('.rankTab');
+    for (let i = 0; i < tabs.length; i++) {
+      tabs[i].classList.toggle('on', tabs[i].getAttribute('data-mode') === rankMode);
+    }
+  }
+
+  function setRankState(text, kind) {
+    const el = $('rankState');
+    el.textContent = text || '';
+    el.className = 'submitState' + (kind ? ' ' + kind : '');
+  }
+
+  async function refreshRank() {
+    if (rankBusy) return;
+    rankBusy = true;
+    $('rankList').innerHTML = '<div class="rankEmpty">加载中…</div>';
+    setRankState('');
+
+    try {
+      const rows = await fetchTopScores(rankMode);
+      if (!rows.length) {
+        $('rankList').innerHTML = '<div class="rankEmpty">这个榜还是空的<br>下到 <b>' + MIN_SUBMIT_DEPTH + ' 层</b>就能留下第一个名字</div>';
+      } else {
+        $('rankList').innerHTML = rows.map(rankRowHtml).join('');
+      }
+    } catch (e) {
+      $('rankList').innerHTML = '<div class="rankEmpty">暂时读不到排行榜<br>网络恢复后点「刷新」再试</div>';
+      setRankState(cloudErrText(e), 'bad');
+    } finally {
+      rankBusy = false;
+    }
+  }
+
+  function openRank(mode) {
+    rankMode = mode || G.mode;
+    syncRankTabs();
+    showScreen('rank');
+    refreshRank();
+  }
+
+  $('btnRank').addEventListener('click', (e) => {
+    e.stopPropagation();
+    sfx.pick();
+    openRank(G.mode);
+  });
+
+  $('btnRankClose').addEventListener('click', (e) => {
+    e.stopPropagation();
+    showScreen('start');
+  });
+
+  $('btnRankReload').addEventListener('click', (e) => {
+    e.stopPropagation();
+    sfx.pick();
+    refreshRank();
+  });
+
+  $('rankTabs').addEventListener('click', (e) => {
+    const b = e.target.closest ? e.target.closest('.rankTab') : null;
+    if (!b) return;
+    e.stopPropagation();
+    const m = b.getAttribute('data-mode');
+    if (m === rankMode) return;
+    rankMode = m;
+    syncRankTabs();
+    sfx.pick();
+    refreshRank();
+  });
+
+  /* ---------- 结算页上榜 ---------- */
+  function setSubmitState(text, kind) {
+    const el = $('submitState');
+    el.textContent = text || '';
+    el.className = 'submitState' + (kind ? ' ' + kind : '');
+  }
+
+  function mountSubmit(screenName) {
+    const wrap = $('submitWrap');
+    const scr = screens[screenName];
+    if (!wrap || !scr || !scr.querySelector) return;
+    const stack = scr.querySelector('.btnStack');
+    if (stack && wrap.parentNode !== scr) scr.insertBefore(wrap, stack);
+  }
+
+  function prepareSubmit() {
+    $('nameInput').value = myName;
+    $('btnSubmit').disabled = false;
+    if (G.floor < MIN_SUBMIT_DEPTH) {
+      $('btnSubmit').disabled = true;
+      setSubmitState('下到 ' + MIN_SUBMIT_DEPTH + ' 层才能上榜', 'bad');
+      return;
+    }
+    if (myName) {
+      setSubmitState('昵称已记住 · 点「上榜」提交这次成绩');
+    } else {
+      setSubmitState('起个昵称，让榜上留下你的名字');
+    }
+  }
+
+  async function doSubmit() {
+    if (submitting) return;
+    if (G.floor < MIN_SUBMIT_DEPTH) return;
+
+    const input = $('nameInput');
+    const name = (input.value || '').replace(/\s+/g, ' ').trim().slice(0, 12);
+    if (!name) {
+      setSubmitState('先起个昵称吧', 'bad');
+      input.focus();
+      return;
+    }
+
+    submitting = true;
+    $('btnSubmit').disabled = true;
+    setSubmitState('正在上传成绩…');
+
+    myName = name;
+    try { localStorage.setItem('down999_name', name); } catch (e) {}
+
+    try {
+      const rank = await submitScore({
+        mode: G.mode,
+        depth: G.floor,
+        player: name,
+        char_id: curChar().id,
+        talent: G.talent,
+        elapsed: Math.round(G.elapsed),
+        max_combo: G.maxCombo,
+        picks: G.pickups,
+      });
+      setSubmitState('已上榜 · 当前第 ' + rank + ' 名', 'ok');
+      sfx.milestone();
+    } catch (e) {
+      setSubmitState(cloudErrText(e), 'bad');
+      $('btnSubmit').disabled = false;
+    } finally {
+      submitting = false;
+    }
+  }
+
+  $('btnSubmit').addEventListener('click', (e) => {
+    e.stopPropagation();
+    doSubmit();
+  });
+
+  $('nameInput').addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Enter') doSubmit();
+  });
 
   $('btnStart').addEventListener('click', (e) => { e.stopPropagation(); startGame(); });
   $('btnRetry').addEventListener('click', (e) => { e.stopPropagation(); startGame(); });
@@ -1924,9 +2324,12 @@
         continue;
       }
 
-      // 命中：圆近似玩家包围盒
-      const hw = player.w / 2 + def.r - 1;
-      const hh = player.h / 2 + def.r - 1;
+      // 命中：圆近似玩家包围盒（滑翔中判定半径减半）
+      const skNow = curChar().skill;
+      const hitMul = (skNow.type === 'glide' && player.gliding) ? skNow.hitMul : 1;
+      const pr = def.r * hitMul;
+      const hw = player.w / 2 + pr - 1;
+      const hh = player.h / 2 + pr - 1;
       if (Math.abs(p.x - pcx) < hw && Math.abs(p.y - pcy) < hh) {
         projectiles.splice(i, 1);
         G.projHit++;
@@ -2079,15 +2482,51 @@
   /* =========================================================
      冲刺
      ========================================================= */
+  /* 震落一定范围内的弹道（铁蛋碎盾、弹簧起跳用） */
+  function clearProjectilesNear(r, color) {
+    const cx = player.x + player.w / 2;
+    const cy = player.y + player.h / 2;
+    let n = 0;
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const p = projectiles[i];
+      if (Math.abs(p.x - cx) < r && Math.abs(p.y - cy) < r) {
+        burst(p.x, p.y, 6, color || '#b9c4ff', 170);
+        projectiles.splice(i, 1);
+        n++;
+      }
+    }
+    if (n) {
+      for (let i = warns.length - 1; i >= 0; i--) {
+        const w = warns[i];
+        if (Math.abs(w.sy - cy) < r) warns.splice(i, 1);
+      }
+      return n;
+    }
+    return 0;
+  }
+
+  function canDashNow() {
+    const sk = curChar().skill;
+    if (sk.type === 'dashMaster' && G.dashCd <= 0) return true;
+    return G.dash > 0;
+  }
+
   function tryDash(dir) {
-    if (G.state !== 'playing' || G.dash <= 0) return;
+    if (G.state !== 'playing') return;
     if (player.dashT > 0) return;
 
-    G.dash--;
+    const sk = curChar().skill;
+    // 喵呜：不消耗充能，改走冷却
+    const free = sk.type === 'dashMaster' && G.dashCd <= 0;
+    if (!free && G.dash <= 0) return;
+
+    if (free) G.dashCd = sk.cd;
+    else G.dash--;
+
     player.dashT = 0.16;
     if (dir) player.face = dir > 0 ? 1 : -1;
     player.dashDir = player.face;
-    player.invuln = Math.max(player.invuln, 0.34 + (G.talent >= 3 ? 0.2 : 0));
+    player.invuln = Math.max(player.invuln, (free ? 0.4 : 0.34) + (G.talent >= 3 ? 0.2 : 0));
     player.squash = Math.max(player.squash, 0.45);
 
     burst(player.x + player.w / 2, player.y + player.h / 2, 10, '#ffe6a0', 190);
@@ -2160,7 +2599,8 @@
         return;
       }
 
-      const mul = ch.skill.type === 'springBoost' ? ch.skill.mul : 1;
+      const boosted = ch.skill.type === 'springBoost';
+      const mul = boosted ? ch.skill.mul : 1;
       player.vy = -800 * mul;
       if (Math.abs(player.vx) < 60) {
         player.vx = (player.x + player.w / 2 < W / 2 ? -1 : 1) * rnd(90, 150);
@@ -2170,9 +2610,12 @@
       player.ground = null;
       player.squash = 0.9;
       G.shake = Math.max(G.shake, 4);
-      if (ch.skill.type === 'springBoost') {
-        player.invuln = Math.max(player.invuln, 1.2);
+      if (boosted) {
+        // 弹簧角色：跳得更高、腾空无敌更久，并震落身边的弹道
+        player.invuln = Math.max(player.invuln, ch.skill.invuln);
+        clearProjectilesNear(ch.skill.blast, '#8dffc4');
         floatText(p.x + p.w / 2, p.y - 14, 'BOOST', '#c8ffd8');
+        G.shake = Math.max(G.shake, 7);
       }
       burst(p.x + p.w / 2, p.y, 12, '#8dffc4', 230);
       sfx.spring();
@@ -2227,11 +2670,21 @@
 
     if (G.shield > 0) {
       G.shield--;
-      player.invuln = 1.0;
+      player.invuln = 1.1;
       G.shake = 9;
       burst(player.x + player.w / 2, player.y + player.h / 2, 18, '#b9c4ff', 240);
       floatText(player.x + player.w / 2, player.y - 6, '护盾抵挡', '#c9d0ff');
       tone(520, 0.18, 'triangle', 0.09, 260);
+
+      // 铁蛋：碎盾时炸开一圈冲击波，把身边弹道全震落
+      const sk = curChar().skill;
+      if (sk.type === 'armor') {
+        clearProjectilesNear(sk.blast, '#c9d0ff');
+        floatText(player.x + player.w / 2, player.y - 26, '铁壁震落', '#dbe4ff');
+        G.shake = 15;
+        burst(player.x + player.w / 2, player.y + player.h / 2, 24, '#c9d0ff', 310);
+        tone(180, 0.3, 'square', 0.1, 60);
+      }
       return;
     }
 
@@ -2241,7 +2694,28 @@
     G.hitFlash = 0.3;
     burst(player.x + player.w / 2, player.y + player.h / 2, 20, '#ff6b7a', 280);
     sfx.hurt();
-    if (G.hearts <= 0) gameOver();
+    if (G.hearts <= 0 && !tryRevive()) gameOver();
+  }
+
+  /* 阿九：每局一次的免死 */
+  function tryRevive() {
+    const sk = curChar().skill;
+    if (sk.type !== 'revive' || G.reviveUsed) return false;
+
+    G.reviveUsed = true;
+    G.hearts = Math.max(1, sk.heal);
+    player.invuln = 2.8;
+    G.lavaY -= 780;
+    G.lavaCd = 3;
+    G.shake = 22;
+    G.hitFlash = 0.22;
+    projectiles.length = 0;
+    warns.length = 0;
+
+    showNotice('九命', '免死一次 · 岩浆退散');
+    burst(player.x + player.w / 2, player.y + player.h / 2, 44, '#ffd98a', 340);
+    sfx.win();
+    return true;
   }
 
   function showNotice(text, sub) {
@@ -2257,11 +2731,11 @@
     const ch = curChar();
     const sk = ch.skill;
 
-    /* 护盾充能 */
-    if (sk.type === 'shield') {
+    /* 铁蛋：护盾自动充能 */
+    if (sk.type === 'armor') {
       G.shieldTimer -= dt;
       if (G.shieldTimer <= 0) {
-        if (G.shield < 2) {
+        if (G.shield < sk.cap) {
           G.shield++;
           floatText(player.x + player.w / 2, player.y - 8, '+护盾', '#c9d0ff');
           tone(660, 0.14, 'sine', 0.06, 980);
@@ -2270,18 +2744,21 @@
       }
     }
 
-    /* 天赋 · 护佑：每 40 秒白嫖一层护盾 */
+    /* 天赋 · 护佑：每 15 秒白嫖一层护盾 */
     if (G.talent >= 4) {
       G.talentShieldT -= dt;
       if (G.talentShieldT <= 0) {
-        G.talentShieldT = 40;
-        if (G.shield < 2) {
+        G.talentShieldT = 15;
+        if (G.shield < 3) {
           G.shield++;
           floatText(player.x + player.w / 2, player.y - 8, '+天赋护盾', '#ffe6a8');
           tone(700, 0.13, 'sine', 0.055, 1040);
         }
       }
     }
+
+    /* 冲刺冷却 */
+    if (G.dashCd > 0) G.dashCd = Math.max(0, G.dashCd - dt);
 
     /* Buff 计时 */
     for (const k in buffs) {
@@ -2323,11 +2800,11 @@
     }
 
     /* 水平控制 */
-    const talentSpeed = G.talent >= 2 ? 1.15 : 1;
-    const moveMul = (sk.type === 'agile' ? sk.moveMul : 1) * talentSpeed;
+    const talentSpeed = G.talent >= 2 ? 1.2 : 1;
+    const moveMul = (sk.moveMul || 1) * talentSpeed;
     const maxSpd = 264 * moveMul;
-    let accel = (player.onGround ? 3000 : 2300) * (G.talent >= 2 ? 1.12 : 1);
-    if (sk.type === 'agile' && !player.onGround) accel *= sk.airAccelMul;
+    let accel = (player.onGround ? 3000 : 2300) * (G.talent >= 2 ? 1.15 : 1);
+    if (!player.onGround && sk.airAccelMul) accel *= sk.airAccelMul;
 
     const dirKey = (keys.left ? -1 : 0) + (keys.right ? 1 : 0);
 
@@ -2370,11 +2847,15 @@
 
     /* 垂直 */
     let maxFall = MAX_FALL;
+    player.gliding = false;
     if (buffs.wing > 0) {
       maxFall = 300;
     } else if (sk.type === 'glide') {
-      const moving = Math.abs(player.vx) > 40 || dirKey !== 0 || touchX !== null;
-      if (moving && player.vy > 0) maxFall = MAX_FALL * sk.slow;
+      const moving = Math.abs(player.vx) > 30 || dirKey !== 0 || touchX !== null;
+      if (moving && player.vy > 0) {
+        maxFall = sk.cap;
+        player.gliding = true;
+      }
     }
 
     const gravity = buffs.wing > 0 ? GRAV * 0.34 : GRAV;
@@ -2450,11 +2931,14 @@
     if (player.invuln <= 0 && buffs.shield <= 0 && player.y < G.lavaY + 22) {
       if (G.shield > 0) {
         G.shield--;
-        player.invuln = 1.0;
+        player.invuln = 1.1;
         G.lavaY -= 480;
         G.lavaCd = 2.0;
         burst(player.x + player.w / 2, player.y + 6, 22, '#b9c4ff', 280);
         floatText(player.x + player.w / 2, player.y - 6, '护盾抵挡', '#c9d0ff');
+        if (curChar().skill.type === 'armor') {
+          clearProjectilesNear(curChar().skill.blast, '#c9d0ff');
+        }
       } else {
         G.hearts--;
         G.combo = 0;
@@ -2466,8 +2950,12 @@
         burst(player.x + player.w / 2, player.y + 6, 26, '#ff9b4a', 300);
         sfx.hurt();
         if (G.hearts <= 0) {
-          gameOver();
-          return;
+          if (tryRevive()) {
+            G.lavaY -= 400;
+          } else {
+            gameOver();
+            return;
+          }
         }
       }
     }
@@ -2484,7 +2972,7 @@
       player.invuln = Math.max(player.invuln, 1.6);
       G.shake = 12;
       G.lavaCd = Math.max(G.lavaCd, 1.8);
-      if (G.hearts <= 0) {
+      if (G.hearts <= 0 && !tryRevive()) {
         gameOver();
         return;
       }
@@ -3284,7 +3772,18 @@
     if (buffs.frost > 0) list.push({ t: 'frost', v: buffs.frost / ITEM_DEF.frost.dur, c: ITEM_DEF.frost.color });
     if (buffs.magnet > 0) list.push({ t: 'magnet', v: buffs.magnet / ITEM_DEF.magnet.dur, c: ITEM_DEF.magnet.color });
     if (buffs.slow > 0) list.push({ t: 'slow', v: buffs.slow / ITEM_DEF.slow.dur, c: ITEM_DEF.slow.color });
-    if (G.dash > 0) list.push({ t: 'dash', v: G.dash / MAX_DASH, c: ITEM_DEF.dash.color, count: G.dash });
+    const skillNow = curChar().skill;
+    if (skillNow.type === 'dashMaster') {
+      // 喵呜：徽章常驻，环显示免费冲刺冷却
+      list.push({
+        t: 'dash',
+        v: clamp(1 - G.dashCd / skillNow.cd, 0, 1),
+        c: ITEM_DEF.dash.color,
+        count: G.dash,
+      });
+    } else if (G.dash > 0) {
+      list.push({ t: 'dash', v: G.dash / MAX_DASH, c: ITEM_DEF.dash.color, count: G.dash });
+    }
     if (!list.length) return;
     if (list.length > 5) list.length = 5;
 
@@ -3630,6 +4129,7 @@
       keys.right = dir === 'right';
     },
     touch(x) { touchX = x; },
+    rank: { open: openRank, refresh: refreshRank },
   };
 
 })();
