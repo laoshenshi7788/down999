@@ -501,7 +501,7 @@
 
   <div id="ui">
     <div class="screen" id="screenStart">
-      <div class="kicker">Down · Forever</div>
+      <div class="kicker">DOWN · FOREVER</div>
       <h1>是男人就下<em>999</em>层</h1>
 
       <div class="modeTabs" id="modeTabs">
@@ -522,7 +522,7 @@
       <div class="heroDesc" id="heroDesc"></div>
       <div class="chips">
         <span class="chip">生命 <b id="chipLife">4</b></span>
-        <span class="chip">特技 <b id="chipSkill">—</b></span>
+        <span class="chip">技能 <b id="chipSkill">—</b></span>
       </div>
 
       <div class="charList" id="charList"></div>
@@ -538,12 +538,12 @@
       </div>
 
       <button class="btn" id="btnStart">开 始 下 坠</button>
-      <div class="tip" id="startTip">手机拖动 · 电脑 ← → / A D · 空格暂停<br>100 层后侧墙会放箭；捡到冲刺可按 Shift 或双击闪避</div>
+      <div class="tip" id="startTip">拖动移动 · 双击或 Shift 冲刺 · 空格暂停<br>100 层后两侧开始放箭，留意墙上的预警</div>
       <div class="best" id="bestLine"><span id="bestPrefix">本模式最深</span> <b id="bestVal">0</b> 层</div>
     </div>
 
     <div class="screen hide" id="screenPause">
-      <div class="kicker">Paused</div>
+      <div class="kicker">PAUSED</div>
       <h2>暂 停</h2>
       <div class="stats" style="margin-bottom:1.4em">
         <div><span>当前层</span><b id="pauseFloor">0</b></div>
@@ -557,15 +557,15 @@
           <button class="btn ghost" id="btnHomePause">回到首页</button>
         </div>
       </div>
-      <div class="tip">按 空格 / P / Esc 继续</div>
+      <div class="tip">空格 / P / Esc 继续</div>
     </div>
 
     <div class="screen hide" id="screenOver">
-      <div class="kicker" id="overKicker">Game Over</div>
+      <div class="kicker" id="overKicker">RUN OVER</div>
       <h2>坠 落 终 止</h2>
       <div class="score">
         <div class="big"><b id="overFloor">0</b><span>层</span></div>
-        <div class="sub">最深纪录 <b id="overBest">0</b> 层</div>
+        <div class="sub"><span id="overMode">999 挑战</span> · 最深 <b id="overBest">0</b> 层</div>
       </div>
       <div class="stats">
         <div><span>用时</span><b id="overTime">0:00</b></div>
@@ -575,7 +575,7 @@
       <div class="newrec hide" id="newRec">新 纪 录</div>
       <div class="submitWrap" id="submitWrap">
         <div class="submitRow">
-          <input class="nameInput" id="nameInput" maxlength="12" placeholder="昵称，最多 12 字" autocomplete="off" spellcheck="false" />
+          <input class="nameInput" id="nameInput" maxlength="12" placeholder="起个昵称（最多 12 字）" autocomplete="off" spellcheck="false" />
           <button class="btn mini" id="btnSubmit">上 榜</button>
         </div>
         <div class="submitState" id="submitState"></div>
@@ -587,7 +587,7 @@
     </div>
 
     <div class="screen hide" id="screenWin">
-      <div class="kicker">Bottom Reached</div>
+      <div class="kicker">BOTTOM REACHED</div>
       <h2 class="win">通 关</h2>
       <div class="score">
         <div class="big"><b id="winFloor">999</b><span>层</span></div>
@@ -605,7 +605,7 @@
     </div>
 
     <div class="screen hide" id="screenRank">
-      <div class="kicker">Leaderboard</div>
+      <div class="kicker">LEADERBOARD</div>
       <h2 class="rank-title">排 行 榜</h2>
       <div class="rankTabs" id="rankTabs">
         <button class="rankTab on" data-mode="classic">999 挑战</button>
@@ -616,8 +616,8 @@
       </div>
       <div class="submitState" id="rankState"></div>
       <div class="btnRow">
-        <button class="btn ghost" id="btnRankClose">关 闭</button>
-        <button class="btn ghost" id="btnRankReload">刷 新</button>
+        <button class="btn ghost" id="btnRankClose">关闭</button>
+        <button class="btn ghost" id="btnRankReload">刷新</button>
       </div>
     </div>
   </div>
@@ -747,7 +747,7 @@
       id: 'huaxiang',
       name: '滑翔',
       title: '风之信使',
-      desc: '按住方向时几乎悬停（下坠 ≤190px/s），此时弹道命中判定减半。',
+      desc: '按住方向时几乎悬停（下坠 ≤190px/s），这时很难被打中。',
       hearts: 3,
       skill: { type: 'glide', cap: 190, hitMul: 0.5, moveMul: 1.1 },
       skins: [
@@ -1545,7 +1545,7 @@
       G.best = G.floor;
       saveNum(BEST_KEY[G.mode], G.best);
     }
-    $('overKicker').textContent = MODE_LABEL[G.mode];
+    $('overMode').textContent = MODE_LABEL[G.mode];
     $('overFloor').textContent = G.floor;
     $('overBest').textContent = G.best;
     $('overTime').textContent = fmtTime(G.elapsed);
@@ -1578,7 +1578,7 @@
     $('winSub').textContent = gotAll ? '你下到底了 · 深渊天赋全解锁' : '你下到底了';
 
     sfx.win();
-    showNotice('999 层', '你到头了');
+    showNotice('999 层', '底下没有路了');
     $('winFloor').textContent = TARGET_FLOOR;
     $('winTime').textContent = fmtTime(G.elapsed);
     $('winLife').textContent = G.hearts + ' / ' + G.maxHearts;
@@ -1604,11 +1604,10 @@
     }
 
     const endless = G.mode === 'endless';
-    $('btnStart').textContent = endless ? '开 始 深 潜' : '开 始 下 坠';
-    $('bestPrefix').textContent = endless ? '无尽最深' : '本模式最深';
+    $('btnStart').textContent = '开 始 下 坠';
     $('startTip').innerHTML = endless
-      ? '手机拖动 · 电脑 ← → / A D · 空格暂停<br>没有终点：100 层后两侧开始放箭，越深弹道越密'
-      : '手机拖动 · 电脑 ← → / A D · 空格暂停<br>100 层后侧墙会放箭；捡到冲刺可按 Shift 或双击闪避';
+      ? '拖动移动 · 双击或 Shift 冲刺 · 空格暂停<br>没有终点，越深弹道越密'
+      : '拖动移动 · 双击或 Shift 冲刺 · 空格暂停<br>100 层后两侧开始放箭，留意墙上的预警';
 
     if (remember) saveNum('down999_mode', G.mode);
   }
@@ -1845,11 +1844,11 @@
     talentPips.innerHTML = html;
 
     if (G.talent >= TALENT_MAX) {
-      talentNext.innerHTML = '天赋已满级 · <b>深渊之眼</b> 常驻生效';
+      talentNext.innerHTML = '天赋已满级';
     } else {
       const t = TALENTS[G.talent];
       talentNext.innerHTML =
-        '再下到 <b>' + ((G.talent + 1) * TALENT_STEP) + '</b> 层永久解锁 <b>' + t.name + '</b> · ' + t.desc;
+        '<b>' + ((G.talent + 1) * TALENT_STEP) + '</b> 层解锁「<b>' + t.name + '</b>」：' + t.desc;
     }
   }
 
@@ -1867,7 +1866,7 @@
     if (G.talent >= 3) G.dash = Math.max(G.dash, 1);
 
     const t = TALENTS[G.talent - 1];
-    showNotice('天赋解锁 · ' + t.name, t.desc + '（永久生效）');
+    showNotice('天赋解锁 · ' + t.name, t.desc);
     burst(player.x + player.w / 2, player.y + player.h / 2, 28, '#ffd98a', 270);
     sfx.win();
   }
@@ -1947,12 +1946,12 @@
 
   function cloudErrText(e) {
     const msg = (e && (e.message || e.error_description || e.msg || e.hint)) || '';
-    if (!msg) return '排行榜暂时连不上，等会儿再试';
+    if (!msg) return '排行榜暂时连不上，稍后再试';
     if (/SDK|Failed to load|NetworkError|fetch|Load failed/i.test(msg)) {
       return '云端脚本没加载出来，检查网络后重试';
     }
     if (/401|403|row-level|permission|denied|42501|JWT|apikey/i.test(msg)) {
-      return '这个访问地址不被排行榜接受（请用 workbuddy 发布版打开）';
+      return '当前网址不支持在线排行';
     }
     return '排行榜出错了：' + String(msg).slice(0, 56);
   }
@@ -1997,12 +1996,12 @@
     try {
       const rows = await fetchTopScores(rankMode);
       if (!rows.length) {
-        $('rankList').innerHTML = '<div class="rankEmpty">这个榜还是空的<br>下到 <b>' + MIN_SUBMIT_DEPTH + ' 层</b>就能留下第一个名字</div>';
+        $('rankList').innerHTML = '<div class="rankEmpty">还没人上榜<br>下到 <b>' + MIN_SUBMIT_DEPTH + ' 层</b>就能占第一</div>';
       } else {
         $('rankList').innerHTML = rows.map(rankRowHtml).join('');
       }
     } catch (e) {
-      $('rankList').innerHTML = '<div class="rankEmpty">暂时读不到排行榜<br>网络恢复后点「刷新」再试</div>';
+      $('rankList').innerHTML = '<div class="rankEmpty">读不到排行榜<br>网络恢复后点「刷新」</div>';
       setRankState(cloudErrText(e), 'bad');
     } finally {
       rankBusy = false;
@@ -2069,9 +2068,9 @@
       return;
     }
     if (myName) {
-      setSubmitState('昵称已记住 · 点「上榜」提交这次成绩');
+      setSubmitState('点「上榜」提交这次成绩');
     } else {
-      setSubmitState('起个昵称，让榜上留下你的名字');
+      setSubmitState('起个昵称就能上榜');
     }
   }
 
@@ -2082,14 +2081,14 @@
     const input = $('nameInput');
     const name = (input.value || '').replace(/\s+/g, ' ').trim().slice(0, 12);
     if (!name) {
-      setSubmitState('先起个昵称吧', 'bad');
+      setSubmitState('先起个昵称', 'bad');
       input.focus();
       return;
     }
 
     submitting = true;
     $('btnSubmit').disabled = true;
-    setSubmitState('正在上传成绩…');
+    setSubmitState('正在上传…');
 
     myName = name;
     try { localStorage.setItem('down999_name', name); } catch (e) {}
@@ -2105,7 +2104,7 @@
         max_combo: G.maxCombo,
         picks: G.pickups,
       });
-      setSubmitState('已上榜 · 当前第 ' + rank + ' 名', 'ok');
+      setSubmitState('已上榜，第 ' + rank + ' 名', 'ok');
       sfx.milestone();
     } catch (e) {
       setSubmitState(cloudErrText(e), 'bad');
@@ -2170,7 +2169,7 @@
       sfx.buff();
     } else if (type === 'flip') {
       buffs.flip = def.dur;
-      floatText(px, py, '弹簧反转', '#ffbe6b');
+      floatText(px, py, '弹簧朝下', '#ffbe6b');
       sfx.buff();
     } else if (type === 'shield') {
       buffs.shield = def.dur;
@@ -2188,15 +2187,15 @@
       sfx.buff();
       if (!G.dashHint) {
         G.dashHint = true;
-        showNotice('冲刺已充能', 'Shift 或双击屏幕 冲出去');
+        showNotice('冲刺已充能', 'Shift 或双击屏幕触发');
       }
     } else if (type === 'magnet') {
       buffs.magnet = def.dur;
-      floatText(px, py, '磁力吸取', '#ffb0d8');
+      floatText(px, py, '道具吸附', '#ffb0d8');
       sfx.buff();
     } else if (type === 'slow') {
       buffs.slow = def.dur;
-      floatText(px, py, '弹道减速', '#d3c4ff');
+      floatText(px, py, '弹道变慢', '#d3c4ff');
       sfx.buff();
     }
 
@@ -2689,7 +2688,7 @@
       const sk = curChar().skill;
       if (sk.type === 'armor') {
         clearProjectilesNear(sk.blast, '#c9d0ff');
-        floatText(player.x + player.w / 2, player.y - 26, '铁壁震落', '#dbe4ff');
+        floatText(player.x + player.w / 2, player.y - 26, '震落弹道', '#dbe4ff');
         G.shake = 15;
         burst(player.x + player.w / 2, player.y + player.h / 2, 24, '#c9d0ff', 310);
         tone(180, 0.3, 'square', 0.1, 60);
@@ -3040,11 +3039,11 @@
         }
         if (G.mode === 'endless' && G.floor === TARGET_FLOOR && !G.past999) {
           G.past999 = true;
-          showNotice('999 层', '下面还有，别停');
+          showNotice('999 层', '底下还有路，继续');
           sfx.milestone();
         }
         if (G.floor === PROJ_FLOOR) {
-          showNotice('第 100 层', '两侧墙上开始放箭');
+          showNotice('第 100 层', '两侧开始放箭');
           sfx.milestone();
         } else if (G.floor === CANNON_FLOOR) {
           showNotice('第 240 层', '火炮也来了');
