@@ -314,6 +314,37 @@
   }
   .chip b{color:#d9ecff;font-weight:800;}
 
+  /* ---------- 深渊天赋条 ---------- */
+  .talentBar{
+    width:100%;max-width:17.5em;
+    margin:0 0 .85em;
+    padding:.52em .72em .5em;
+    border-radius:.85em;
+    text-align:left;
+    background:linear-gradient(180deg, rgba(255,205,120,.07), rgba(255,205,120,.02));
+    border:1px solid rgba(255,200,120,.16);
+  }
+  .talentHead{
+    display:flex;justify-content:space-between;align-items:baseline;
+    font-size:.54em;letter-spacing:.12em;color:#a08a5e;margin-bottom:.45em;
+  }
+  .talentHead b{color:#ffd98a;font-weight:800;letter-spacing:.06em;font-size:1.12em;}
+  .talentPips{display:flex;gap:.32em;}
+  .pip{
+    flex:1;height:.4em;border-radius:.3em;
+    background:rgba(255,220,150,.13);
+    box-shadow:inset 0 0 0 1px rgba(255,220,150,.08);
+    transition:background .3s, box-shadow .3s;
+  }
+  .pip.on{
+    background:linear-gradient(90deg,#ffe3a0,#ffab4d);
+    box-shadow:0 0 .7em rgba(255,180,80,.55);
+  }
+  .talentNext{
+    font-size:.49em;color:#7c7a6b;letter-spacing:.04em;margin-top:.45em;line-height:1.4;
+  }
+  .talentNext b{color:#e8c483;font-weight:700;}
+
   /* ---------- 入场动画 ---------- */
   .screen > *{animation:fadeUp .5s cubic-bezier(.16,1,.3,1) both;}
   .screen > *:nth-child(1){animation-delay:.01s;}
@@ -383,8 +414,17 @@
       <div class="charList" id="charList"></div>
       <div class="skinRow" id="skinRow"></div>
 
+      <div class="talentBar" id="talentBar">
+        <div class="talentHead">
+          <span>深渊天赋</span>
+          <b id="talentLv">0 / 5</b>
+        </div>
+        <div class="talentPips" id="talentPips"></div>
+        <div class="talentNext" id="talentNext">每下 200 层永久解锁一级</div>
+      </div>
+
       <button class="btn" id="btnStart">开 始 下 坠</button>
-      <div class="tip" id="startTip">手机：按住屏幕左右拖动 · 电脑：← → 或 A D<br>踩到地板才安全，连续漏板会扣血 · 空格暂停</div>
+      <div class="tip" id="startTip">手机拖动 · 电脑 ← → / A D · 空格暂停<br>100 层后侧墙会放箭；捡到冲刺可按 Shift 或双击闪避</div>
       <div class="best" id="bestLine"><span id="bestPrefix">本模式最深</span> <b id="bestVal">0</b> 层</div>
     </div>
 
@@ -430,7 +470,7 @@
       <h2 class="win">通 关</h2>
       <div class="score">
         <div class="big"><b id="winFloor">999</b><span>层</span></div>
-        <div class="sub">你真的下到底了</div>
+        <div class="sub" id="winSub">你下到底了</div>
       </div>
       <div class="stats">
         <div><span>用时</span><b id="winTime">0:00</b></div>
@@ -587,6 +627,19 @@
   };
 
   /* =========================================================
+     深渊天赋：每下 200 层永久解锁一级，最多 5 级
+     ========================================================= */
+  const TALENT_STEP = 200;
+  const TALENT_MAX = 5;
+  const TALENTS = [
+    { name: '坚毅', desc: '生命上限 +1' },
+    { name: '轻步', desc: '横移与空中控制 +15%' },
+    { name: '疾风', desc: '开局自带 1 次冲刺，无敌更久' },
+    { name: '护佑', desc: '每 40 秒自动获得一层护盾' },
+    { name: '深渊之眼', desc: '弹道预警更久，岩浆慢 15%' },
+  ];
+
+  /* =========================================================
      道具定义
      ========================================================= */
   const ITEM_DEF = {
@@ -595,9 +648,26 @@
     flip:   { name: '反转', desc: '弹簧向下 10 秒', color: '#ffa63d', light: '#ffd08c', dur: 10 },
     shield: { name: '护盾', desc: '无敌 6 秒', color: '#8f9dff', light: '#c9d0ff', dur: 6 },
     frost:  { name: '霜冻', desc: '岩浆退散 3 秒', color: '#9fe4ff', light: '#e2f8ff', dur: 3 },
+    // ---- 100 层后解锁的强力道具 ----
+    dash:   { name: '冲刺', desc: '获得 2 次冲刺', color: '#ffd166', light: '#fff0b8', dur: 0, high: true },
+    magnet: { name: '磁铁', desc: '吸取道具 8 秒', color: '#ff7fbf', light: '#ffc4e2', dur: 8, high: true },
+    slow:   { name: '时滞', desc: '弹道与岩浆减速 4 秒', color: '#b79cff', light: '#e4dcff', dur: 4, high: true },
   };
   const ITEM_POOL = ['heart', 'heart', 'wing', 'wing', 'flip', 'shield', 'frost'];
+  const ITEM_POOL_HIGH = ['dash', 'dash', 'magnet', 'slow', 'heart', 'shield'];
   const ITEM_RATE = 0.08;
+  const MAX_DASH = 4;
+
+  /* =========================================================
+     侧墙弹道（100 层后出现）
+     ========================================================= */
+  const PROJ_FLOOR = 100;          // 从这一层开始两侧放箭
+  const CANNON_FLOOR = 240;        // 火炮登场
+  const VOLLEY_FLOOR = 320;        // 三连箭
+  const PROJ_DEF = {
+    arrow: { r: 6, spd: [430, 545] },
+    cannon: { r: 9, spd: [240, 315] },
+  };
 
   /* =========================================================
      音效（首次交互时解锁，静音状态持久化）
@@ -670,6 +740,16 @@
     pick() { tone(760, 0.08, 'triangle', 0.08); setTimeout(() => tone(1140, 0.12, 'triangle', 0.07), 60); },
     buff() { tone(520, 0.1, 'square', 0.05, 900); setTimeout(() => tone(900, 0.16, 'sine', 0.06), 70); },
     perfect() { tone(1240, 0.06, 'sine', 0.05, 1560); },
+    shoot(kind) {
+      if (kind === 'cannon') {
+        noise(0.24, 0.11, 360);
+        tone(140, 0.26, 'square', 0.075, 58);
+      } else {
+        noise(0.1, 0.05, 2800);
+        tone(940, 0.08, 'triangle', 0.04, 430);
+      }
+    },
+    dash() { tone(720, 0.1, 'square', 0.05, 1180); noise(0.09, 0.035, 2200); },
     milestone() { tone(760, 0.13, 'triangle', 0.08); setTimeout(() => tone(1140, 0.22, 'triangle', 0.07), 100); },
     die() { tone(220, 0.5, 'sawtooth', 0.12, 45); setTimeout(() => tone(120, 0.7, 'sine', 0.1, 40), 120); },
     start() { tone(520, 0.09, 'sine', 0.08); setTimeout(() => tone(780, 0.11, 'sine', 0.07), 80); setTimeout(() => tone(1040, 0.16, 'sine', 0.06), 165); },
@@ -728,9 +808,15 @@
     missCount: 0,
     missPunished: false,
     past999: false,
+    dash: 0,
+    shotCd: 2.2,
+    projHit: 0,
+    dashHint: false,
+    talent: 0,
+    talentShieldT: 40,
   };
 
-  const buffs = { wing: 0, flip: 0, shield: 0, frost: 0 };
+  const buffs = { wing: 0, flip: 0, shield: 0, frost: 0, magnet: 0, slow: 0 };
 
   function loadNum(key, def) {
     try {
@@ -759,6 +845,7 @@
   G.mode = loadStr('down999_mode', 'classic') === 'endless' ? 'endless' : 'classic';
   G.charIndex = clamp(loadNum('down999_char', 0), 0, CHARS.length - 1);
   G.skinIndex = clamp(loadNum('down999_skin', 0), 0, 2);
+  G.talent = clamp(loadNum('down999_talent', 0), 0, TALENT_MAX);
   G.best = loadBest(G.mode);
   bestVal.textContent = G.best;
 
@@ -778,12 +865,16 @@
     airLoss: 0,
     missWarned: false,
     bounced: false,
+    dashT: 0,
+    dashDir: 1,
   };
 
   let platforms = [];
   let items = [];
   let particles = [];
   let floaters = [];
+  let warns = [];        // 射击前摇
+  let projectiles = [];  // 飞行中的箭 / 炮弹
   let genY = 0;
   let genFloor = 0;
 
@@ -931,6 +1022,45 @@
       c.beginPath();
       c.arc(0, 0, 2, 0, TAU);
       c.fill();
+    } else if (type === 'dash') {
+      // 闪电
+      c.beginPath();
+      c.moveTo(1.8, -7.2);
+      c.lineTo(-4.8, 0.8);
+      c.lineTo(-0.8, 0.8);
+      c.lineTo(-1.8, 7.2);
+      c.lineTo(4.8, -0.8);
+      c.lineTo(0.8, -0.8);
+      c.closePath();
+      c.fill();
+    } else if (type === 'magnet') {
+      // U 形磁铁
+      c.lineWidth = 3.1;
+      c.beginPath();
+      c.moveTo(-4.8, -5.4);
+      c.lineTo(-4.8, 0.2);
+      c.arc(0, 0.2, 4.8, Math.PI, 0, true);
+      c.lineTo(4.8, -5.4);
+      c.stroke();
+      c.lineWidth = 2.4;
+      c.beginPath();
+      c.moveTo(-4.8, -5.4);
+      c.lineTo(-4.8, -7.2);
+      c.moveTo(4.8, -5.4);
+      c.lineTo(4.8, -7.2);
+      c.stroke();
+    } else if (type === 'slow') {
+      // 时钟
+      c.lineWidth = 2.2;
+      c.beginPath();
+      c.arc(0, 0, 6.2, 0, TAU);
+      c.stroke();
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(0, -3.8);
+      c.moveTo(0, 0);
+      c.lineTo(3, 1.6);
+      c.stroke();
     }
     c.restore();
   }
@@ -1068,12 +1198,17 @@
   function spawnItemOn(p) {
     if (p.type === 'spike') return;
     if (p.floor < 4) return;
-    if (Math.random() > ITEM_RATE) return;
+    // 100 层后道具略多，并且有一半概率出强力道具
+    const rate = ITEM_RATE + (p.floor >= PROJ_FLOOR ? 0.05 : 0);
+    if (Math.random() > rate) return;
+
+    const high = p.floor >= PROJ_FLOOR && Math.random() < 0.55;
+    const pool = high ? ITEM_POOL_HIGH : ITEM_POOL;
 
     items.push({
       x: p.x + p.w / 2,
       y: p.y - 30,
-      type: ITEM_POOL[Math.floor(Math.random() * ITEM_POOL.length)],
+      type: pool[Math.floor(Math.random() * pool.length)],
       t: rnd(0, TAU),
       taken: false,
       pop: 0,
@@ -1115,6 +1250,8 @@
     items = [];
     particles = [];
     floaters = [];
+    warns = [];
+    projectiles = [];
     G.t = 0;
     G.elapsed = 0;
     G.floor = 0;
@@ -1133,16 +1270,23 @@
     G.missCount = 0;
     G.missPunished = false;
     G.past999 = false;
+    G.dash = 0;
+    G.shotCd = 2.2;
+    G.projHit = 0;
     buffs.wing = 0;
     buffs.flip = 0;
     buffs.shield = 0;
     buffs.frost = 0;
+    buffs.magnet = 0;
+    buffs.slow = 0;
 
     const ch = curChar();
-    G.maxHearts = ch.hearts;
-    G.hearts = ch.hearts;
+    G.maxHearts = ch.hearts + (G.talent >= 1 ? 1 : 0);
+    G.hearts = G.maxHearts;
     G.shield = 0;
     G.shieldTimer = ch.skill.type === 'shield' ? ch.skill.charge : 0;
+    G.dash = G.talent >= 3 ? 1 : 0;
+    G.talentShieldT = 40;
 
     const startY = 210;
     const start = {
@@ -1169,6 +1313,8 @@
     player.airLoss = 0;
     player.missWarned = false;
     player.bounced = false;
+    player.dashT = 0;
+    player.dashDir = 1;
 
     genY = startY;
     genFloor = 1;
@@ -1227,6 +1373,8 @@
     G.state = 'ready';
     reset();
     setMode(G.mode, false);
+    renderCharInfo();
+    renderTalents();
     showScreen('start');
   }
 
@@ -1265,6 +1413,16 @@
     G.best = Math.max(G.best, TARGET_FLOOR);
     saveNum(BEST_KEY[G.mode], G.best);
     bestVal.textContent = G.best;
+
+    // 通关奖励：经典模式到不了 1000 层，直接把天赋补满
+    const gotAll = G.talent < TALENT_MAX;
+    if (gotAll) {
+      G.talent = TALENT_MAX;
+      saveNum('down999_talent', G.talent);
+      renderTalents();
+    }
+    $('winSub').textContent = gotAll ? '你下到底了 · 深渊天赋全解锁' : '你下到底了';
+
     sfx.win();
     showNotice('999 层', '你到头了');
     $('winFloor').textContent = TARGET_FLOOR;
@@ -1293,8 +1451,8 @@
     $('btnStart').textContent = endless ? '开 始 深 潜' : '开 始 下 坠';
     $('bestPrefix').textContent = endless ? '无尽最深' : '本模式最深';
     $('startTip').innerHTML = endless
-      ? '手机：按住屏幕左右拖动 · 电脑：← → 或 A D<br>没有终点，岩浆只会越来越快 · 空格暂停'
-      : '手机：按住屏幕左右拖动 · 电脑：← → 或 A D<br>踩到地板才安全，连续漏板会扣血 · 空格暂停';
+      ? '手机拖动 · 电脑 ← → / A D · 空格暂停<br>没有终点：100 层后两侧开始放箭，越深弹道越密'
+      : '手机拖动 · 电脑 ← → / A D · 空格暂停<br>100 层后侧墙会放箭；捡到冲刺可按 Shift 或双击闪避';
 
     if (remember) saveNum('down999_mode', G.mode);
   }
@@ -1315,6 +1473,8 @@
   const keys = { left: false, right: false };
   let touchX = null;
   let touchId = null;
+  let lastTapT = 0;
+  let lastTapX = 0;
 
   function localX(clientX) {
     const r = canvas.getBoundingClientRect();
@@ -1329,6 +1489,9 @@
     } else if (k === 'ArrowRight' || k === 'd' || k === 'D') {
       keys.right = true;
       e.preventDefault();
+    } else if (k === 'Shift' || k === 'j' || k === 'J') {
+      e.preventDefault();
+      tryDash(keys.left ? -1 : keys.right ? 1 : 0);
     } else if (k === ' ' || k === 'Enter') {
       e.preventDefault();
       if (G.state === 'playing') pauseGame();
@@ -1361,8 +1524,22 @@
   stage.addEventListener('pointerdown', (e) => {
     if (G.state !== 'playing') return;
     if (e.target && e.target.closest && e.target.closest('.hudBtn')) return;
+
+    const nx = localX(e.clientX);
+    const nt = performance.now();
+
+    // 双击（300ms 内、位置接近）触发冲刺
+    if (G.dash > 0 && nt - lastTapT < 300 && Math.abs(nx - lastTapX) < 80) {
+      lastTapT = 0;
+      tryDash(nx > player.x + player.w / 2 ? 1 : -1);
+      e.preventDefault();
+      return;
+    }
+    lastTapT = nt;
+    lastTapX = nx;
+
     touchId = e.pointerId;
-    touchX = localX(e.clientX);
+    touchX = nx;
     if (stage.setPointerCapture) {
       try { stage.setPointerCapture(e.pointerId); } catch (err) {}
     }
@@ -1467,7 +1644,7 @@
     const c = curChar();
     heroName.innerHTML = c.name + '<span>' + c.title + '</span>';
     heroDesc.textContent = c.desc;
-    $('chipLife').textContent = c.hearts;
+    $('chipLife').textContent = c.hearts + (G.talent >= 1 ? 1 : 0);
     $('chipSkill').textContent = SKILL_SHORT[c.id] || c.title;
     drawHero();
   }
@@ -1489,6 +1666,54 @@
       });
       skinRow.appendChild(chip);
     });
+  }
+
+  /* =========================================================
+     深渊天赋 UI + 解锁
+     ========================================================= */
+  const talentPips = $('talentPips');
+  const talentLv = $('talentLv');
+  const talentNext = $('talentNext');
+
+  function renderTalents() {
+    talentLv.textContent = G.talent + ' / ' + TALENT_MAX;
+
+    let html = '';
+    for (let i = 0; i < TALENT_MAX; i++) {
+      const on = i < G.talent;
+      const label = on
+        ? 'Lv' + (i + 1) + ' ' + TALENTS[i].name + '：' + TALENTS[i].desc
+        : 'Lv' + (i + 1) + ' 未解锁（下到 ' + ((i + 1) * TALENT_STEP) + ' 层）';
+      html += '<div class="pip' + (on ? ' on' : '') + '" title="' + label + '"></div>';
+    }
+    talentPips.innerHTML = html;
+
+    if (G.talent >= TALENT_MAX) {
+      talentNext.innerHTML = '天赋已满级 · <b>深渊之眼</b> 常驻生效';
+    } else {
+      const t = TALENTS[G.talent];
+      talentNext.innerHTML =
+        '再下到 <b>' + ((G.talent + 1) * TALENT_STEP) + '</b> 层永久解锁 <b>' + t.name + '</b> · ' + t.desc;
+    }
+  }
+
+  function unlockTalent(tier) {
+    if (tier <= G.talent) return;
+    G.talent = Math.min(TALENT_MAX, tier);
+    saveNum('down999_talent', G.talent);
+    renderTalents();
+
+    // 立即生效的部分
+    if (G.talent >= 1) {
+      G.maxHearts += 1;
+      G.hearts = Math.min(G.maxHearts, G.hearts + 1);
+    }
+    if (G.talent >= 3) G.dash = Math.max(G.dash, 1);
+
+    const t = TALENTS[G.talent - 1];
+    showNotice('天赋解锁 · ' + t.name, t.desc + '（永久生效）');
+    burst(player.x + player.w / 2, player.y + player.h / 2, 28, '#ffd98a', 270);
+    sfx.win();
   }
 
   $('btnStart').addEventListener('click', (e) => { e.stopPropagation(); startGame(); });
@@ -1548,6 +1773,22 @@
       G.lavaCd = Math.max(G.lavaCd, 1.2);
       floatText(px, py, '岩浆退散', '#c8f2ff');
       sfx.buff();
+    } else if (type === 'dash') {
+      G.dash = Math.min(MAX_DASH, G.dash + 2);
+      floatText(px, py, '冲刺 ×' + G.dash, '#ffe08a');
+      sfx.buff();
+      if (!G.dashHint) {
+        G.dashHint = true;
+        showNotice('冲刺已充能', 'Shift 或双击屏幕 冲出去');
+      }
+    } else if (type === 'magnet') {
+      buffs.magnet = def.dur;
+      floatText(px, py, '磁力吸取', '#ffb0d8');
+      sfx.buff();
+    } else if (type === 'slow') {
+      buffs.slow = def.dur;
+      floatText(px, py, '弹道减速', '#d3c4ff');
+      sfx.buff();
     }
 
     G.pickups++;
@@ -1567,6 +1808,19 @@
         items.splice(i, 1);
         continue;
       }
+
+      // 磁铁：把周围道具吸过来
+      if (buffs.magnet > 0) {
+        const dx = (player.x + player.w / 2) - it.x;
+        const dy = (player.y + player.h / 2) - it.y;
+        const d = Math.hypot(dx, dy);
+        if (d < 320 && d > 2) {
+          const pull = Math.min(d, 340 * dt);
+          it.x += (dx / d) * pull;
+          it.y += (dy / d) * pull;
+        }
+      }
+
       if (
         player.x + player.w > it.x - 18 &&
         player.x < it.x + 18 &&
@@ -1578,6 +1832,266 @@
         applyItem(it.type);
       }
     }
+  }
+
+  /* =========================================================
+     侧墙弹道：箭 / 火炮，斜射为主
+     ========================================================= */
+  function shotInterval() {
+    const t = clamp((G.floor - PROJ_FLOOR) / 700, 0, 1);
+    return lerp(1.7, 0.5, t) * rnd(0.75, 1.3);
+  }
+
+  function projTypeNow() {
+    if (G.floor >= CANNON_FLOOR && Math.random() < 0.4) return 'cannon';
+    return 'arrow';
+  }
+
+  // 先亮墙、画虚线预告，再真的射出来
+  function spawnWarn() {
+    if (warns.length >= 4 || projectiles.length >= 18) return;
+
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const type = projTypeNow();
+    const def = PROJ_DEF[type];
+
+    const cy = player.y + player.h / 2;
+    const y0 = clamp(cy + rnd(-170, 170), G.camY + 80, G.camY + H - 100);
+    // 终点高度与起点不同 → 斜射，不总是水平
+    const y1 = clamp(y0 + rnd(-180, 180), G.camY + 40, G.camY + H - 40);
+
+    const sx = side < 0 ? -22 : W + 22;
+    const ex = side < 0 ? W + 70 : -70;
+    const dx = ex - sx;
+    const dy = y1 - y0;
+    const len = Math.hypot(dx, dy) || 1;
+    const spd = rnd(def.spd[0], def.spd[1]);
+    const baseAng = Math.atan2(dy, dx);
+
+    const fan = G.floor >= VOLLEY_FLOOR && type === 'arrow' && Math.random() < 0.32
+      ? [-0.06, 0, 0.06]
+      : [0];
+
+    for (let i = 0; i < fan.length; i++) {
+      const ang = baseAng + fan[i];
+      warns.push({
+        side, type,
+        sx, sy: y0,
+        ang,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        t: 0,
+        dur: G.talent >= 5 ? 0.85 : 0.52,
+      });
+    }
+  }
+
+  function updateProjectiles(dt) {
+    // 时滞：只减速弹道和岩浆，不减速玩家
+    const ts = buffs.slow > 0 ? 0.4 : 1;
+
+    for (let i = warns.length - 1; i >= 0; i--) {
+      const w = warns[i];
+      w.t += dt;
+      if (w.t >= w.dur) {
+        projectiles.push({
+          x: w.sx,
+          y: w.sy,
+          vx: w.vx,
+          vy: w.vy,
+          type: w.type,
+          ang: w.ang,
+          t: 0,
+        });
+        warns.splice(i, 1);
+        sfx.shoot(w.type);
+      }
+    }
+
+    const pcx = player.x + player.w / 2;
+    const pcy = player.y + player.h / 2;
+
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const p = projectiles[i];
+      const def = PROJ_DEF[p.type];
+
+      p.t += dt;
+      p.x += p.vx * ts * dt;
+      p.y += p.vy * ts * dt;
+
+      if (p.x < -90 || p.x > W + 90 || p.y < G.camY - 200 || p.y > G.camY + H + 170) {
+        projectiles.splice(i, 1);
+        continue;
+      }
+
+      // 命中：圆近似玩家包围盒
+      const hw = player.w / 2 + def.r - 1;
+      const hh = player.h / 2 + def.r - 1;
+      if (Math.abs(p.x - pcx) < hw && Math.abs(p.y - pcy) < hh) {
+        projectiles.splice(i, 1);
+        G.projHit++;
+        burst(p.x, p.y, 12, p.type === 'cannon' ? '#ffb066' : '#ff8a96', 220);
+        if (player.invuln <= 0 && buffs.shield <= 0) {
+          hurt('proj');
+          G.shake = Math.max(G.shake, 9);
+          floatText(pcx, player.y - 10, p.type === 'cannon' ? '炮击 -1' : '中箭 -1', '#ffb0b0');
+        }
+        continue;
+      }
+
+      // 炮弹拖火星
+      if (p.type === 'cannon' && particles.length < 200 && Math.random() < 0.4) {
+        particles.push({
+          x: p.x - p.vx * 0.02,
+          y: p.y - p.vy * 0.02,
+          vx: rnd(-24, 24),
+          vy: rnd(-24, 24),
+          life: rnd(0.16, 0.34),
+          max: 0.34,
+          size: rnd(1.4, 3),
+          color: Math.random() < 0.5 ? '#ffb066' : '#ff7043',
+          grav: -40,
+        });
+      }
+    }
+  }
+
+  function drawWarns() {
+    for (let i = 0; i < warns.length; i++) {
+      const w = warns[i];
+      const k = clamp(w.t / w.dur, 0, 1);
+      const sy = w.sy - G.camY;
+      const rgb = w.type === 'cannon' ? '255,168,86' : '255,118,118';
+
+      ctx.save();
+      ctx.globalAlpha = 0.18 + k * 0.62;
+      ctx.fillStyle = 'rgba(' + rgb + ',0.85)';
+      ctx.fillRect(w.side < 0 ? 0 : W - 5, sy - 30, 5, 60);
+
+      const grow = 1 - k;
+      ctx.strokeStyle = 'rgba(' + rgb + ',0.85)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(w.side < 0 ? 1.5 : W - 19.5, sy - 13 - grow * 12, 18, 26 + grow * 24);
+
+      ctx.fillStyle = 'rgba(' + rgb + ',0.95)';
+      const dir = w.side < 0 ? 1 : -1;
+      const ax = w.side < 0 ? 8 : W - 8;
+      ctx.beginPath();
+      ctx.moveTo(ax + dir * 10, sy);
+      ctx.lineTo(ax - dir * 2, sy - 7);
+      ctx.lineTo(ax - dir * 2, sy + 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // 虚线预告弹道方向（从墙边往内画）
+      const edgeX = w.side < 0 ? 2 : W - 2;
+      ctx.save();
+      ctx.globalAlpha = 0.14 + k * 0.55;
+      ctx.strokeStyle = 'rgba(' + rgb + ',0.95)';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([6, 7]);
+      ctx.beginPath();
+      ctx.moveTo(edgeX + Math.cos(w.ang) * 14, sy + Math.sin(w.ang) * 14);
+      ctx.lineTo(edgeX + Math.cos(w.ang) * 104, sy + Math.sin(w.ang) * 104);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+  }
+
+  function drawProjectiles() {
+    for (let i = 0; i < projectiles.length; i++) {
+      const p = projectiles[i];
+      const sy = p.y - G.camY;
+
+      if (p.type === 'cannon') {
+        ctx.save();
+        ctx.translate(p.x, sy);
+
+        // 拖尾（越远越淡越小）
+        for (let k = 3; k >= 1; k--) {
+          ctx.globalAlpha = 0.1 * (4 - k);
+          ctx.fillStyle = k === 1 ? '#ffd08c' : '#ff8a3d';
+          ctx.beginPath();
+          ctx.arc(
+            -Math.cos(p.ang) * (5 + k * 5),
+            -Math.sin(p.ang) * (5 + k * 5),
+            7.6 - k * 1.7,
+            0, TAU
+          );
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        const g = ctx.createRadialGradient(-2.6, -2.6, 1, 0, 0, 9.5);
+        g.addColorStop(0, '#8b98a9');
+        g.addColorStop(0.55, '#2c3644');
+        g.addColorStop(1, '#0b1119');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 0, 9, 0, TAU);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        ctx.save();
+        ctx.translate(p.x, sy);
+        ctx.rotate(p.ang);
+
+        ctx.strokeStyle = 'rgba(255,240,200,0.28)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-14, 0);
+        ctx.lineTo(6, 0);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#eef4ff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-15, 0);
+        ctx.lineTo(8, 0);
+        ctx.stroke();
+
+        ctx.fillStyle = '#fff3cf';
+        ctx.beginPath();
+        ctx.moveTo(14, 0);
+        ctx.lineTo(6, -4.2);
+        ctx.lineTo(6, 4.2);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = '#ff8f9c';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(-15, 0);
+        ctx.lineTo(-20, -4.6);
+        ctx.moveTo(-15, 0);
+        ctx.lineTo(-20, 4.6);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+
+  /* =========================================================
+     冲刺
+     ========================================================= */
+  function tryDash(dir) {
+    if (G.state !== 'playing' || G.dash <= 0) return;
+    if (player.dashT > 0) return;
+
+    G.dash--;
+    player.dashT = 0.16;
+    if (dir) player.face = dir > 0 ? 1 : -1;
+    player.dashDir = player.face;
+    player.invuln = Math.max(player.invuln, 0.34 + (G.talent >= 3 ? 0.2 : 0));
+    player.squash = Math.max(player.squash, 0.45);
+
+    burst(player.x + player.w / 2, player.y + player.h / 2, 10, '#ffe6a0', 190);
+    sfx.dash();
   }
 
   /* =========================================================
@@ -1756,10 +2270,33 @@
       }
     }
 
+    /* 天赋 · 护佑：每 40 秒白嫖一层护盾 */
+    if (G.talent >= 4) {
+      G.talentShieldT -= dt;
+      if (G.talentShieldT <= 0) {
+        G.talentShieldT = 40;
+        if (G.shield < 2) {
+          G.shield++;
+          floatText(player.x + player.w / 2, player.y - 8, '+天赋护盾', '#ffe6a8');
+          tone(700, 0.13, 'sine', 0.055, 1040);
+        }
+      }
+    }
+
     /* Buff 计时 */
     for (const k in buffs) {
       if (buffs[k] > 0) buffs[k] = Math.max(0, buffs[k] - dt);
     }
+
+    /* 侧墙弹道 */
+    if (G.floor >= PROJ_FLOOR) {
+      G.shotCd -= dt;
+      if (G.shotCd <= 0) {
+        spawnWarn();
+        G.shotCd = shotInterval();
+      }
+    }
+    updateProjectiles(dt);
 
     /* 平台 */
     for (let i = 0; i < platforms.length; i++) {
@@ -1786,14 +2323,20 @@
     }
 
     /* 水平控制 */
-    const moveMul = sk.type === 'agile' ? sk.moveMul : 1;
+    const talentSpeed = G.talent >= 2 ? 1.15 : 1;
+    const moveMul = (sk.type === 'agile' ? sk.moveMul : 1) * talentSpeed;
     const maxSpd = 264 * moveMul;
-    let accel = player.onGround ? 3000 : 2300;
+    let accel = (player.onGround ? 3000 : 2300) * (G.talent >= 2 ? 1.12 : 1);
     if (sk.type === 'agile' && !player.onGround) accel *= sk.airAccelMul;
 
     const dirKey = (keys.left ? -1 : 0) + (keys.right ? 1 : 0);
 
-    if (touchX !== null) {
+    if (player.dashT > 0) {
+      // 冲刺期间锁死速度，短促位移
+      player.dashT = Math.max(0, player.dashT - dt);
+      player.vx = player.dashDir * 880;
+      player.face = player.dashDir;
+    } else if (touchX !== null) {
       // 跟随：手指位置就是目标，距离决定速度
       const cx = player.x + player.w / 2;
       const diff = touchX - cx;
@@ -1893,7 +2436,9 @@
     /* 岩浆 */
     if (G.lavaCd > 0) G.lavaCd = Math.max(0, G.lavaCd - dt);
     const lavaCap = G.mode === 'endless' ? 176 : 100;
-    const lavaSpd = buffs.frost > 0 ? 0 : 54 + Math.min(G.floor * 0.52, lavaCap);
+    const slowK = buffs.slow > 0 ? 0.45 : 1;
+    const talentLava = G.talent >= 5 ? 0.85 : 1;
+    const lavaSpd = buffs.frost > 0 ? 0 : (54 + Math.min(G.floor * 0.52, lavaCap)) * slowK * talentLava;
     G.lavaY += lavaSpd * dt;
     const grace = Math.max(0, 3 - G.t);
     let minLava;
@@ -2001,10 +2546,20 @@
           showNotice('999 层', '下面还有，别停');
           sfx.milestone();
         }
-        if (Math.floor(G.floor / 100) > Math.floor(prev / 100) && G.floor >= 100) {
+        if (G.floor === PROJ_FLOOR) {
+          showNotice('第 100 层', '两侧墙上开始放箭');
+          sfx.milestone();
+        } else if (G.floor === CANNON_FLOOR) {
+          showNotice('第 240 层', '火炮也来了');
+          sfx.milestone();
+        } else if (Math.floor(G.floor / 100) > Math.floor(prev / 100) && G.floor >= 100) {
           showNotice('第 ' + (Math.floor(G.floor / 100) * 100) + ' 层', '还在往下，继续');
           sfx.milestone();
         }
+
+        // 每 200 层永久解锁一级天赋
+        const tier = Math.min(TALENT_MAX, Math.floor(G.floor / TALENT_STEP));
+        if (tier > G.talent) unlockTalent(tier);
       }
     }
 
@@ -2506,6 +3061,18 @@
       ctx.globalAlpha = 1;
     }
 
+    // 冲刺残影
+    if (player.dashT > 0) {
+      ctx.globalAlpha = 0.22;
+      for (let i = 2; i >= 1; i--) {
+        ctx.save();
+        ctx.translate(-player.dashDir * i * 13, 0);
+        drawCharacter(ctx, ch.id, skin, 1.32, player.face, player.squash);
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    }
+
     drawCharacter(ctx, ch.id, skin, 1.32, player.face, player.squash);
 
     ctx.restore();
@@ -2715,25 +3282,43 @@
     if (buffs.flip > 0) list.push({ t: 'flip', v: buffs.flip / ITEM_DEF.flip.dur, c: ITEM_DEF.flip.color });
     if (buffs.shield > 0) list.push({ t: 'shield', v: buffs.shield / ITEM_DEF.shield.dur, c: ITEM_DEF.shield.color });
     if (buffs.frost > 0) list.push({ t: 'frost', v: buffs.frost / ITEM_DEF.frost.dur, c: ITEM_DEF.frost.color });
+    if (buffs.magnet > 0) list.push({ t: 'magnet', v: buffs.magnet / ITEM_DEF.magnet.dur, c: ITEM_DEF.magnet.color });
+    if (buffs.slow > 0) list.push({ t: 'slow', v: buffs.slow / ITEM_DEF.slow.dur, c: ITEM_DEF.slow.color });
+    if (G.dash > 0) list.push({ t: 'dash', v: G.dash / MAX_DASH, c: ITEM_DEF.dash.color, count: G.dash });
     if (!list.length) return;
+    if (list.length > 5) list.length = 5;
 
-    const y = 62;
+    const S = 30;
+    const y = 60;
     for (let i = 0; i < list.length; i++) {
-      const x = 16 + i * 38;
+      const x = 16 + i * 34;
       const b = list[i];
       ctx.save();
       ctx.fillStyle = 'rgba(8,14,28,0.6)';
-      rr(ctx, x, y, 32, 32, 8);
+      rr(ctx, x, y, S, S, 7.5);
       ctx.fill();
 
       ctx.beginPath();
-      ctx.arc(x + 16, y + 16, 11, -Math.PI / 2, -Math.PI / 2 + TAU * b.v);
+      ctx.arc(x + S / 2, y + S / 2, 10.5, -Math.PI / 2, -Math.PI / 2 + TAU * b.v);
       ctx.strokeStyle = b.c;
-      ctx.lineWidth = 2.6;
+      ctx.lineWidth = 2.4;
       ctx.lineCap = 'round';
       ctx.stroke();
 
-      drawItemGlyph(ctx, b.t, x + 16, y + 16, '#ffffff', 0.85);
+      drawItemGlyph(ctx, b.t, x + S / 2, y + S / 2, '#ffffff', 0.78);
+
+      if (b.count) {
+        ctx.font = '800 10px ' + NUMFONT;
+        const label = '×' + b.count;
+        const tw = ctx.measureText(label).width;
+        ctx.fillStyle = 'rgba(5,9,18,0.85)';
+        rr(ctx, x + S - tw - 5.5, y + S - 12.5, tw + 5, 11, 5.5);
+        ctx.fill();
+        ctx.fillStyle = '#ffe9a8';
+        ctx.textAlign = 'right';
+        ctx.fillText(label, x + S - 3, y + S - 3.5);
+        ctx.textAlign = 'left';
+      }
       ctx.restore();
     }
   }
@@ -2915,10 +3500,12 @@
       const it = items[i];
       if (it.y > G.camY - 100 && it.y < G.camY + H + 100) drawItem(it);
     }
+    drawProjectiles();
     drawParticles();
     if (G.state === 'playing' || G.state === 'over' || G.state === 'paused' || G.state === 'won') {
       drawPlayer();
     }
+    drawWarns();
 
     ctx.restore();
 
@@ -3010,6 +3597,7 @@
   renderCharInfo();
   renderSkinRow();
   syncSoundBtn();
+  renderTalents();
   setMode(G.mode, false);
   reset();
   G.state = 'ready';
@@ -3023,10 +3611,13 @@
     buffs,
     get platforms() { return platforms; },
     get items() { return items; },
+    get projectiles() { return projectiles; },
+    get warns() { return warns; },
     get chars() { return CHARS; },
     start: startGame,
     pause: pauseGame,
     resume: resumeGame,
+    dash: tryDash,
     selectChar(i, s) {
       G.charIndex = clamp(i, 0, CHARS.length - 1);
       G.skinIndex = clamp(s || 0, 0, curChar().skins.length - 1);
