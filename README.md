@@ -2,7 +2,9 @@
 
 一款单文件 Canvas 垂直下坠小游戏。整个游戏就是一个 `index.html`，零依赖、零构建，双击即玩，也能直接丢到 GitHub Pages / 任意静态托管。
 
-**在线试玩（带排行榜）：<https://down999.app.workbuddy.host/>**
+**在线试玩（带排行榜）：<https://down999.app.workbuddy.host/?sharecode=4ZVOCQKF3V>**
+
+> 分享时必须带上 `?sharecode=4ZVOCQKF3V`，否则会提示「链接不完整」。
 
 ![模式](https://img.shields.io/badge/mode-999%20%2F%20endless-2f9fe0) ![deps](https://img.shields.io/badge/dependencies-0-3ddc84) ![size](https://img.shields.io/badge/single%20file-yes-8fd8ff)
 
