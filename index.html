@@ -1,0 +1,3047 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#04060d" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="description" content="是男人就下999层 — 一款单文件 Canvas 垂直下坠小游戏，5 个角色、5 种道具、999 层深渊。" />
+<title>是男人就下 999 层</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;height:100dvh;}
+  body{
+    background:#04060d;
+    background-image:radial-gradient(circle at 50% 10%, #16203c 0%, #070a14 55%, #03050b 100%);
+    display:flex;align-items:center;justify-content:center;
+    overflow:hidden;
+    font-family:"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    color:#e8eeff;
+    user-select:none;-webkit-user-select:none;
+    overscroll-behavior:none;
+    touch-action:none;
+  }
+  #stage{
+    position:relative;
+    border-radius:16px;
+    overflow:hidden;
+    box-shadow:0 40px 100px rgba(0,0,0,.9), 0 0 0 1px rgba(110,150,255,.14), 0 0 80px rgba(60,120,255,.07);
+    touch-action:none;
+    font-size:14px;
+  }
+  canvas{display:block;width:100%;height:100%;}
+
+  /* ---------- 画布内 HUD 按钮 ---------- */
+  #hudBtns{
+    position:absolute;top:.6em;right:.6em;
+    display:flex;gap:.45em;z-index:7;
+  }
+  .hudBtn{
+    position:relative;
+    width:2.3em;height:2.3em;
+    display:flex;align-items:center;justify-content:center;
+    border-radius:.75em;
+    border:1px solid rgba(130,170,255,.18);
+    background:rgba(10,18,36,.46);
+    color:#9fb6da;
+    cursor:pointer;
+    transition:background .18s, border-color .18s, color .18s, transform .12s;
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  }
+  .hudBtn:hover{background:rgba(24,40,72,.72);border-color:rgba(130,190,255,.45);color:#d8ecff;}
+  .hudBtn:active{transform:scale(.94);}
+  .hudBtn svg{width:1.15em;height:1.15em;fill:currentColor;stroke:none;}
+  .hudBtn svg .stroke{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;}
+  .hudBtn.hide{display:none;}
+  #btnSound.off{color:#6b7d9e;}
+  #btnSound.off .wave{display:none;}
+  #btnSound.off::after{
+    content:"";position:absolute;left:50%;top:50%;
+    width:1.25em;height:1.6px;border-radius:2px;
+    background:currentColor;transform:translate(-50%,-50%) rotate(-42deg);
+  }
+
+  /* ---------- 覆盖层 ---------- */
+  #ui{
+    position:absolute;inset:0;
+    display:flex;align-items:center;justify-content:center;
+    padding:1em;
+    background:radial-gradient(circle at 50% 28%, rgba(22,32,62,.86) 0%, rgba(5,8,18,.96) 62%, rgba(3,5,11,.99) 100%);
+    backdrop-filter:blur(3px);
+    -webkit-backdrop-filter:blur(3px);
+    transition:opacity .28s ease, visibility .28s;
+    z-index:5;
+    overflow:hidden;
+  }
+  #ui.hide{opacity:0;visibility:hidden;pointer-events:none;}
+
+  .screen{
+    width:100%;max-height:100%;
+    display:flex;flex-direction:column;align-items:center;text-align:center;
+    animation:pop .42s cubic-bezier(.16,1.1,.3,1) both;
+  }
+  .screen.hide{display:none;}
+  @keyframes pop{
+    from{opacity:0;transform:translateY(.9em) scale(.96);}
+    to{opacity:1;transform:none;}
+  }
+
+  .kicker{
+    font-size:.62em;letter-spacing:.4em;text-indent:.4em;
+    color:#5f7bb5;font-weight:700;margin-bottom:.7em;
+    text-transform:uppercase;
+  }
+
+  h1{
+    font-size:2.1em;line-height:1.16;font-weight:900;
+    letter-spacing:.02em;margin-bottom:.5em;
+    background:linear-gradient(180deg,#ffffff 10%,#9fd8ff 55%,#4a9de0 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 6px 22px rgba(80,160,255,.35));
+  }
+  h1 em{
+    font-style:normal;
+    background:linear-gradient(180deg,#ffdf8a 5%,#ff8a4d 48%,#ff4d6d 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 24px rgba(255,90,80,.55));
+  }
+
+  h2{
+    font-size:1.9em;font-weight:900;letter-spacing:.12em;text-indent:.12em;
+    color:#ff8f9c;
+    text-shadow:0 0 28px rgba(255,70,90,.5);
+    margin-bottom:.7em;
+  }
+  h2.win{color:#9ff5c8;text-shadow:0 0 30px rgba(80,255,180,.45);}
+
+  /* ---------- 角色选择 ---------- */
+  .heroBox{
+    position:relative;
+    width:100%;
+    height:9.9em;
+    display:flex;align-items:flex-end;justify-content:center;
+    margin-top:.1em;
+  }
+  .heroGlow{
+    position:absolute;left:50%;top:64%;
+    width:9em;height:4.4em;
+    transform:translate(-50%,-50%);
+    border-radius:50%;
+    background:radial-gradient(circle, rgba(120,195,255,.3), rgba(120,195,255,0) 68%);
+    filter:blur(7px);
+    z-index:0;
+  }
+  #heroCanvas{
+    width:9.2em;height:9.9em;
+    display:block;position:relative;z-index:1;
+  }
+
+  .heroName{
+    font-size:.9em;font-weight:800;color:#e8f4ff;letter-spacing:.04em;
+    margin-top:.06em;
+  }
+  .heroName span{
+    font-size:.7em;color:#6d82a8;font-weight:600;margin-left:.42em;letter-spacing:.02em;
+  }
+  .heroDesc{
+    font-size:.58em;color:#8ba1c8;line-height:1.5;margin:.26em 0 .62em;
+    padding:0 .5em;
+  }
+
+  .charList{
+    display:flex;gap:.4em;justify-content:center;margin-bottom:.58em;
+  }
+  .charCard{
+    width:3.1em;
+    padding:.24em .05em .2em;
+    border-radius:.6em;
+    background:rgba(120,160,255,.05);
+    border:1px solid rgba(120,160,255,.14);
+    cursor:pointer;
+    transition:transform .14s ease, background .2s, border-color .2s, box-shadow .2s;
+  }
+  .charCard:hover{background:rgba(120,160,255,.11);transform:translateY(-2px);}
+  .charCard.on{
+    background:rgba(110,190,255,.14);
+    border-color:rgba(130,215,255,.6);
+    box-shadow:0 0 14px rgba(90,190,255,.26), inset 0 0 10px rgba(90,190,255,.08);
+    transform:translateY(-2px);
+  }
+  .charCard canvas{width:2.3em;height:2.46em;display:block;margin:0 auto;}
+  .charCard .nm{font-size:.49em;font-weight:700;color:#93a7cb;letter-spacing:.02em;margin-top:.05em;}
+  .charCard.on .nm{color:#d8ecff;}
+
+  .skinRow{display:flex;gap:.32em;justify-content:center;margin-bottom:.9em;}
+  .skinChip{
+    font-family:inherit;
+    font-size:.54em;font-weight:700;
+    padding:.4em .68em .4em 1.55em;
+    border-radius:1em;
+    border:1px solid rgba(120,160,255,.18);
+    background:rgba(120,160,255,.05);
+    color:#8ba1c8;
+    cursor:pointer;position:relative;
+    transition:border-color .2s, background .2s, color .2s, box-shadow .2s;
+  }
+  .skinChip::before{
+    content:"";position:absolute;left:.55em;top:50%;
+    width:.62em;height:.62em;border-radius:50%;
+    transform:translateY(-50%);
+    background:var(--c,#8ec9f0);
+    box-shadow:0 0 5px rgba(0,0,0,.45);
+  }
+  .skinChip:hover{color:#c3d8f5;}
+  .skinChip.on{
+    border-color:rgba(140,220,255,.7);
+    background:rgba(110,190,255,.16);
+    color:#e2f4ff;
+    box-shadow:0 0 12px rgba(90,190,255,.28);
+  }
+
+  .btn{
+    font-family:inherit;
+    font-size:.98em;font-weight:800;letter-spacing:.18em;text-indent:.18em;
+    color:#04101c;
+    padding:.78em 2.3em;
+    border:none;border-radius:2em;
+    background:linear-gradient(180deg,#a8efff 0%,#5fd0ff 42%,#2f9fe0 100%);
+    box-shadow:0 10px 30px rgba(60,180,255,.34), inset 0 1px 0 rgba(255,255,255,.75);
+    cursor:pointer;
+    transition:transform .12s ease, box-shadow .2s ease, filter .2s;
+  }
+  .btn:hover{transform:translateY(-2px);box-shadow:0 16px 38px rgba(60,180,255,.46), inset 0 1px 0 rgba(255,255,255,.8);filter:brightness(1.06);}
+  .btn:active{transform:translateY(1px) scale(.985);box-shadow:0 6px 18px rgba(60,180,255,.3), inset 0 2px 6px rgba(0,60,90,.25);}
+  .btn.ghost{
+    color:#a8c4e8;
+    background:rgba(120,160,255,.06);
+    border:1px solid rgba(130,170,255,.24);
+    box-shadow:none;
+    font-size:.8em;
+    padding:.62em 1.55em;
+    letter-spacing:.12em;text-indent:.12em;
+  }
+  .btn.ghost:hover{background:rgba(120,160,255,.13);border-color:rgba(150,200,255,.5);color:#e2f0ff;box-shadow:none;filter:none;}
+
+  .btnStack{display:flex;flex-direction:column;align-items:center;gap:.62em;}
+  .btnRow{display:flex;gap:.6em;justify-content:center;flex-wrap:wrap;}
+
+  .tip{margin-top:.7em;font-size:.56em;color:#5c6d90;letter-spacing:.03em;line-height:1.6;}
+  .best{margin-top:.5em;font-size:.62em;color:#5e6f92;letter-spacing:.06em;}
+  .best b{color:#8fd8ff;font-weight:800;font-size:1.12em;}
+
+  .score{margin:.4em 0 1.4em;}
+  .score .big{
+    display:flex;align-items:baseline;justify-content:center;gap:.16em;
+    font-variant-numeric:tabular-nums;
+  }
+  .score .big b{
+    font-size:3.5em;font-weight:900;line-height:1;
+    background:linear-gradient(180deg,#ffffff,#8fd8ff 60%,#3d9ad6);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 4px 18px rgba(90,180,255,.4));
+  }
+  .score .big span{font-size:.95em;color:#7f93b8;font-weight:700;}
+  .score .sub{margin-top:.7em;font-size:.82em;color:#6f81a6;}
+  .score .sub b{color:#c3d7f7;font-weight:800;}
+
+  .stats{
+    display:flex;justify-content:center;gap:.55em;
+    margin:0 0 1.2em;width:100%;
+  }
+  .stats div{
+    flex:1;max-width:7.2em;
+    padding:.5em .3em;
+    border-radius:.7em;
+    background:rgba(120,160,255,.05);
+    border:1px solid rgba(120,160,255,.12);
+  }
+  .stats span{display:block;font-size:.5em;color:#7286a8;letter-spacing:.14em;margin-bottom:.2em;}
+  .stats b{font-size:.9em;color:#d7e6ff;font-weight:800;font-variant-numeric:tabular-nums;}
+
+  .newrec{
+    font-size:.72em;font-weight:900;letter-spacing:.3em;text-indent:.3em;
+    color:#0b1420;
+    background:linear-gradient(90deg,#ffdd8a,#ff9d4d);
+    padding:.4em 1.2em;border-radius:2em;
+    margin-bottom:1.1em;
+    box-shadow:0 0 26px rgba(255,180,80,.5);
+    animation:blink 1.5s ease-in-out infinite;
+  }
+  .newrec.hide{display:none;}
+  @keyframes blink{0%,100%{opacity:1;}50%{opacity:.55;}}
+
+  /* ---------- 模式切换 ---------- */
+  .modeTabs{
+    display:flex;gap:.34em;
+    width:100%;max-width:17.5em;
+    margin:.05em 0 .75em;
+    padding:.24em;
+    border-radius:1em;
+    background:rgba(8,15,30,.62);
+    border:1px solid rgba(120,160,255,.13);
+    box-shadow:inset 0 1px 6px rgba(0,0,0,.35);
+  }
+  .modeTab{
+    flex:1;
+    display:flex;flex-direction:column;align-items:center;gap:.12em;
+    padding:.46em .2em .42em;
+    border:none;border-radius:.78em;
+    background:transparent;
+    font-family:inherit;
+    color:#9aaccd;
+    cursor:pointer;
+    transition:background .2s, color .2s, box-shadow .2s, transform .12s;
+  }
+  .modeTab b{font-size:.7em;font-weight:800;letter-spacing:.06em;}
+  .modeTab span{font-size:.5em;color:#7b8fb4;letter-spacing:.02em;}
+  .modeTab:hover{color:#cfe2ff;}
+  .modeTab.on{
+    color:#e6f6ff;
+    background:linear-gradient(180deg,rgba(120,200,255,.24),rgba(60,140,225,.12));
+    box-shadow:0 0 .9em rgba(90,190,255,.22), inset 0 0 0 1px rgba(140,215,255,.45);
+  }
+  .modeTab.on span{color:#9fc4e8;}
+
+  /* ---------- 属性胶囊 ---------- */
+  .chips{display:flex;gap:.34em;justify-content:center;flex-wrap:wrap;margin:.06em 0 .5em;}
+  .chip{
+    font-size:.52em;font-weight:700;color:#8ea4c8;letter-spacing:.04em;
+    padding:.32em .78em;border-radius:1em;
+    background:rgba(120,160,255,.06);
+    border:1px solid rgba(120,160,255,.14);
+  }
+  .chip b{color:#d9ecff;font-weight:800;}
+
+  /* ---------- 入场动画 ---------- */
+  .screen > *{animation:fadeUp .5s cubic-bezier(.16,1,.3,1) both;}
+  .screen > *:nth-child(1){animation-delay:.01s;}
+  .screen > *:nth-child(2){animation-delay:.04s;}
+  .screen > *:nth-child(3){animation-delay:.08s;}
+  .screen > *:nth-child(4){animation-delay:.12s;}
+  .screen > *:nth-child(5){animation-delay:.16s;}
+  .screen > *:nth-child(6){animation-delay:.2s;}
+  .screen > *:nth-child(7){animation-delay:.24s;}
+  .screen > *:nth-child(8){animation-delay:.27s;}
+  .screen > *:nth-child(9){animation-delay:.3s;}
+  .screen > *:nth-child(10){animation-delay:.33s;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(.55em);}to{opacity:1;transform:none;}}
+
+  @media (max-height:660px){
+    h1{font-size:1.75em;}
+    .skinRow{margin-bottom:.8em;}
+    .tip{display:none;}
+    .heroBox{height:8.4em;}
+    #heroCanvas{width:7.8em;height:8.4em;}
+    .chips{display:none;}
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="game"></canvas>
+
+  <div id="hudBtns">
+    <button id="btnPause" class="hudBtn hide" aria-label="暂停">
+      <svg viewBox="0 0 24 24"><rect x="7" y="5" width="3.6" height="14" rx="1.3"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.3"/></svg>
+    </button>
+    <button id="btnSound" class="hudBtn" aria-label="声音开关">
+      <svg viewBox="0 0 24 24">
+        <path d="M4 9.4h3.3L12 5.4v13.2L7.3 14.6H4z"/>
+        <path class="wave stroke" d="M15.4 9.3a4 4 0 0 1 0 5.4M17.9 6.9a7.4 7.4 0 0 1 0 10.2"/>
+      </svg>
+    </button>
+  </div>
+
+  <div id="ui">
+    <div class="screen" id="screenStart">
+      <div class="kicker">Down · Forever</div>
+      <h1>是男人就下<em>999</em>层</h1>
+
+      <div class="modeTabs" id="modeTabs">
+        <button class="modeTab on" data-mode="classic">
+          <b>999 挑战</b><span>下到底就通关</span>
+        </button>
+        <button class="modeTab" data-mode="endless">
+          <b>无尽深渊</b><span>没有底，只有更深</span>
+        </button>
+      </div>
+
+      <div class="heroBox">
+        <div class="heroGlow" id="heroGlow"></div>
+        <canvas id="heroCanvas"></canvas>
+      </div>
+
+      <div class="heroName" id="heroName"></div>
+      <div class="heroDesc" id="heroDesc"></div>
+      <div class="chips">
+        <span class="chip">生命 <b id="chipLife">4</b></span>
+        <span class="chip">特技 <b id="chipSkill">—</b></span>
+      </div>
+
+      <div class="charList" id="charList"></div>
+      <div class="skinRow" id="skinRow"></div>
+
+      <button class="btn" id="btnStart">开 始 下 坠</button>
+      <div class="tip" id="startTip">手机：按住屏幕左右拖动 · 电脑：← → 或 A D<br>踩到地板才安全，连续漏板会扣血 · 空格暂停</div>
+      <div class="best" id="bestLine"><span id="bestPrefix">本模式最深</span> <b id="bestVal">0</b> 层</div>
+    </div>
+
+    <div class="screen hide" id="screenPause">
+      <div class="kicker">Paused</div>
+      <h2>暂 停</h2>
+      <div class="stats" style="margin-bottom:1.4em">
+        <div><span>当前层</span><b id="pauseFloor">0</b></div>
+        <div><span>生命</span><b id="pauseLife">0</b></div>
+        <div><span>连击</span><b id="pauseCombo">0</b></div>
+      </div>
+      <div class="btnStack">
+        <button class="btn" id="btnResume">继 续 下 坠</button>
+        <div class="btnRow">
+          <button class="btn ghost" id="btnRestart">重新开始</button>
+          <button class="btn ghost" id="btnHomePause">回到首页</button>
+        </div>
+      </div>
+      <div class="tip">按 空格 / P / Esc 继续</div>
+    </div>
+
+    <div class="screen hide" id="screenOver">
+      <div class="kicker" id="overKicker">Game Over</div>
+      <h2>坠 落 终 止</h2>
+      <div class="score">
+        <div class="big"><b id="overFloor">0</b><span>层</span></div>
+        <div class="sub">最深纪录 <b id="overBest">0</b> 层</div>
+      </div>
+      <div class="stats">
+        <div><span>用时</span><b id="overTime">0:00</b></div>
+        <div><span>最高连击</span><b id="overCombo">0</b></div>
+        <div><span>拾取道具</span><b id="overPick">0</b></div>
+      </div>
+      <div class="newrec hide" id="newRec">新 纪 录</div>
+      <div class="btnStack">
+        <button class="btn" id="btnRetry">再 来 一 次</button>
+        <button class="btn ghost" id="btnHomeOver">回到首页</button>
+      </div>
+    </div>
+
+    <div class="screen hide" id="screenWin">
+      <div class="kicker">Bottom Reached</div>
+      <h2 class="win">通 关</h2>
+      <div class="score">
+        <div class="big"><b id="winFloor">999</b><span>层</span></div>
+        <div class="sub">你真的下到底了</div>
+      </div>
+      <div class="stats">
+        <div><span>用时</span><b id="winTime">0:00</b></div>
+        <div><span>剩余生命</span><b id="winLife">0</b></div>
+        <div><span>最高连击</span><b id="winCombo">0</b></div>
+      </div>
+      <div class="btnStack">
+        <button class="btn" id="btnWinAgain">再 下 一 次</button>
+        <button class="btn ghost" id="btnHomeWin">回到首页</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================
+     常量
+     ========================================================= */
+  const W = 480;
+  const H = 720;
+  const GRAV = 1560;
+  const MAX_FALL = 840;
+  // 单次滞空的最大下坠距离，超过直接扣血
+  const AIR_LIMIT = 620;
+  // 落地冲击超过这个速度判定为重摔
+  const HEAVY_IMPACT = 800;
+  // 落地时允许「脚掌探出平台边缘」的宽容像素，配合吸附提升手感
+  const LAND_SNAP = 5;
+  // 固定步长物理，120Hz 下碰撞更可靠，慢设备也不会穿板
+  const STEP = 1 / 120;
+  const TAU = Math.PI * 2;
+  const TARGET_FLOOR = 999;
+
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  const $ = (id) => document.getElementById(id);
+
+  const canvas = $('game');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const stage = $('stage');
+  const ui = $('ui');
+  const screens = {
+    start: $('screenStart'),
+    pause: $('screenPause'),
+    over: $('screenOver'),
+    win: $('screenWin'),
+  };
+  const btnPause = $('btnPause');
+  const btnSound = $('btnSound');
+  const bestVal = $('bestVal');
+  const charList = $('charList');
+  const skinRow = $('skinRow');
+  const heroCanvas = $('heroCanvas');
+  const heroName = $('heroName');
+  const heroDesc = $('heroDesc');
+
+  const FONT = '"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif';
+  const NUMFONT = '"Bahnschrift","DIN Alternate","Segoe UI Semibold",system-ui,sans-serif';
+
+  function rr(c, x, y, w, h, r) {
+    r = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+
+  /* =========================================================
+     角色与皮肤  body: [高光, 主体, 暗部]
+     ========================================================= */
+  const CHARS = [
+    {
+      id: 'ajiu',
+      name: '阿九',
+      title: '新手旅人',
+      desc: '多背一颗心，摔得起。',
+      hearts: 4,
+      skill: { type: 'extraHeart' },
+      skins: [
+        { name: '青空', variant: 0, body: ['#b6f7ff', '#67d6f8', '#2a9fd1'], eye: '#08263a' },
+        { name: '落日', variant: 1, body: ['#ffe0a3', '#ffab4d', '#d97420'], eye: '#3a1e08' },
+        { name: '苔原', variant: 2, body: ['#cdf7d8', '#6bd39a', '#2f8f5e'], eye: '#0a2a18' },
+      ],
+    },
+    {
+      id: 'miao',
+      name: '喵呜',
+      title: '轻身猫娘',
+      desc: '横移速度 +30%，空中更灵活。',
+      hearts: 3,
+      skill: { type: 'agile', moveMul: 1.3, airAccelMul: 1.55 },
+      skins: [
+        { name: '奶糖', variant: 0, body: ['#fff7fa', '#ffd0e0', '#e09ab5'], eye: '#3a1220' },
+        { name: '樱花', variant: 1, body: ['#ffe8f2', '#ffb3d1', '#d4709a'], eye: '#42121f' },
+        { name: '夜色', variant: 2, body: ['#c2cdec', '#8494c8', '#4a5885'], eye: '#0a0f22' },
+      ],
+    },
+    {
+      id: 'tiedan',
+      name: '铁蛋',
+      title: '装甲机兵',
+      desc: '每 16 秒充能一层护盾，可挡一次伤害。',
+      hearts: 3,
+      skill: { type: 'shield', charge: 16 },
+      skins: [
+        { name: '钢灰', variant: 0, body: ['#e6ecf6', '#a2b0c4', '#5c6b80'], eye: '#0a1a2a' },
+        { name: '军绿', variant: 1, body: ['#dce8c6', '#93ac6e', '#5a7141'], eye: '#14200a' },
+        { name: '霓虹', variant: 2, body: ['#dccdff', '#9f80e4', '#5f42a8'], eye: '#140a28' },
+      ],
+    },
+    {
+      id: 'tanhuang',
+      name: '弹簧',
+      title: '蹦床小子',
+      desc: '弹簧弹力 +60%，弹起后短暂无敌。',
+      hearts: 3,
+      skill: { type: 'springBoost', mul: 1.6 },
+      skins: [
+        { name: '柠檬', variant: 0, body: ['#fffbbf', '#ffe066', '#d4a51a'], eye: '#4a3208' },
+        { name: '薄荷', variant: 1, body: ['#c8ffe8', '#6ee0b0', '#2f9c72'], eye: '#08261c' },
+        { name: '莓果', variant: 2, body: ['#ffd6de', '#ff8fa8', '#cc4a68'], eye: '#3a0d18' },
+      ],
+    },
+    {
+      id: 'huaxiang',
+      name: '滑翔',
+      title: '风之信使',
+      desc: '按住方向时下坠减速 45%，落地更从容。',
+      hearts: 3,
+      skill: { type: 'glide', slow: 0.55 },
+      skins: [
+        { name: '晴空', variant: 0, body: ['#d6f0ff', '#8ec9f0', '#4a8fc0'], eye: '#0a2438' },
+        { name: '晚霞', variant: 1, body: ['#ffdcc6', '#ffa17d', '#c9603f'], eye: '#3a180c' },
+        { name: '极光', variant: 2, body: ['#d2ffe4', '#7fe8c0', '#3aa88a'], eye: '#08261e' },
+      ],
+    },
+  ];
+
+  // 开始界面上的特技短标签
+  const SKILL_SHORT = {
+    ajiu: '多带一颗心',
+    miao: '移速 +30%',
+    tiedan: '自动充能护盾',
+    tanhuang: '弹力 +60%',
+    huaxiang: '按住减速下坠',
+  };
+
+  /* =========================================================
+     道具定义
+     ========================================================= */
+  const ITEM_DEF = {
+    heart:  { name: '红心', desc: '+1 生命', color: '#ff6b8a', light: '#ffb4c4', dur: 0 },
+    wing:   { name: '翅膀', desc: '缓降 5 秒', color: '#5fd8ff', light: '#bdf2ff', dur: 5 },
+    flip:   { name: '反转', desc: '弹簧向下 10 秒', color: '#ffa63d', light: '#ffd08c', dur: 10 },
+    shield: { name: '护盾', desc: '无敌 6 秒', color: '#8f9dff', light: '#c9d0ff', dur: 6 },
+    frost:  { name: '霜冻', desc: '岩浆退散 3 秒', color: '#9fe4ff', light: '#e2f8ff', dur: 3 },
+  };
+  const ITEM_POOL = ['heart', 'heart', 'wing', 'wing', 'flip', 'shield', 'frost'];
+  const ITEM_RATE = 0.08;
+
+  /* =========================================================
+     音效（首次交互时解锁，静音状态持久化）
+     ========================================================= */
+  let AC = null;
+  let muted = false;
+  try { muted = localStorage.getItem('down999_mute') === '1'; } catch (e) {}
+
+  function ac() {
+    if (muted) return null;
+    if (!AC) {
+      try {
+        AC = new (window.AudioContext || window.webkitAudioContext)();
+      } catch (e) {
+        AC = null;
+      }
+    }
+    if (AC && AC.state === 'suspended') AC.resume();
+    return AC;
+  }
+
+  function tone(freq, dur, type, vol, to) {
+    const a = ac();
+    if (!a) return;
+    const t0 = a.currentTime;
+    const o = a.createOscillator();
+    const g = a.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0);
+    if (to) o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.1, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(a.destination);
+    o.start(t0);
+    o.stop(t0 + dur + 0.03);
+  }
+
+  function noise(dur, vol, freq) {
+    const a = ac();
+    if (!a) return;
+    const len = Math.max(1, Math.floor(a.sampleRate * dur));
+    const buf = a.createBuffer(1, len, a.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = a.createBufferSource();
+    src.buffer = buf;
+    const f = a.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.value = freq || 1400;
+    f.Q.value = 1.1;
+    const g = a.createGain();
+    g.gain.value = vol || 0.1;
+    src.connect(f).connect(g).connect(a.destination);
+    src.start();
+  }
+
+  let lastLand = 0;
+  const sfx = {
+    land(v) {
+      const t = performance.now();
+      if (t - lastLand < 45) return;
+      lastLand = t;
+      tone(150 + v * 60, 0.075, 'sine', 0.05 + v * 0.06, 70);
+    },
+    crumble() { noise(0.16, 0.09, 900); tone(200, 0.14, 'square', 0.035, 90); },
+    spring() { tone(400, 0.2, 'triangle', 0.1, 980); tone(240, 0.22, 'sine', 0.06, 760); },
+    hurt() { tone(300, 0.32, 'sawtooth', 0.11, 70); noise(0.2, 0.07, 600); },
+    heal() { tone(620, 0.1, 'sine', 0.09); setTimeout(() => tone(880, 0.14, 'sine', 0.08), 70); },
+    pick() { tone(760, 0.08, 'triangle', 0.08); setTimeout(() => tone(1140, 0.12, 'triangle', 0.07), 60); },
+    buff() { tone(520, 0.1, 'square', 0.05, 900); setTimeout(() => tone(900, 0.16, 'sine', 0.06), 70); },
+    perfect() { tone(1240, 0.06, 'sine', 0.05, 1560); },
+    milestone() { tone(760, 0.13, 'triangle', 0.08); setTimeout(() => tone(1140, 0.22, 'triangle', 0.07), 100); },
+    die() { tone(220, 0.5, 'sawtooth', 0.12, 45); setTimeout(() => tone(120, 0.7, 'sine', 0.1, 40), 120); },
+    start() { tone(520, 0.09, 'sine', 0.08); setTimeout(() => tone(780, 0.11, 'sine', 0.07), 80); setTimeout(() => tone(1040, 0.16, 'sine', 0.06), 165); },
+    win() {
+      const seq = [523, 659, 784, 1046, 1318];
+      seq.forEach((f, i) => setTimeout(() => tone(f, 0.28, 'triangle', 0.085), i * 130));
+    },
+  };
+
+  /* =========================================================
+     平台配色
+     ========================================================= */
+  const COLORS = {
+    normal:   { top: '#eef4ff', body: '#a8bcdf', dark: '#61769c' },
+    crumble:  { top: '#ffdba8', body: '#f0a057', dark: '#a9642a' },
+    spring:   { top: '#c3ffe0', body: '#45d992', dark: '#1c8f5c' },
+    conveyor: { top: '#c8ecff', body: '#4fb0e8', dark: '#1f6796' },
+    spike:    { top: '#ffc2c2', body: '#ef4a5c', dark: '#96202f' },
+    moving:   { top: '#ead4ff', body: '#ab7bf2', dark: '#6440a5' },
+  };
+  const SPRING_FLIP = { top: '#ffd9b0', body: '#f07a2e', dark: '#a34a12' };
+
+  /* =========================================================
+     全局状态
+     ========================================================= */
+  const BEST_KEY = { classic: 'down999_best', endless: 'down999_best_endless' };
+  const MODE_LABEL = { classic: '999 挑战', endless: '无尽深渊' };
+
+  const G = {
+    state: 'ready',
+    mode: 'classic',
+    t: 0,
+    elapsed: 0,
+    floor: 0,
+    best: 0,
+    hearts: 3,
+    maxHearts: 3,
+    camY: 0,
+    lavaY: 0,
+    lavaCd: 0,
+    shake: 0,
+    hitFlash: 0,
+    notice: null,
+    lavaNear: 0,
+    lastGroundY: 0,
+    won: false,
+    charIndex: 0,
+    skinIndex: 0,
+    shield: 0,
+    shieldTimer: 0,
+    floorPop: 0,
+    pickups: 0,
+    combo: 0,
+    maxCombo: 0,
+    perfect: 0,
+    missCount: 0,
+    missPunished: false,
+    past999: false,
+  };
+
+  const buffs = { wing: 0, flip: 0, shield: 0, frost: 0 };
+
+  function loadNum(key, def) {
+    try {
+      const v = parseInt(localStorage.getItem(key) || '', 10);
+      return isNaN(v) ? def : v;
+    } catch (e) {
+      return def;
+    }
+  }
+  function saveNum(key, val) {
+    try { localStorage.setItem(key, String(val)); } catch (e) {}
+  }
+
+  function loadStr(key, def) {
+    try {
+      const v = localStorage.getItem(key);
+      return v === null || v === '' ? def : v;
+    } catch (e) {
+      return def;
+    }
+  }
+  function loadBest(mode) {
+    return loadNum(BEST_KEY[mode] || BEST_KEY.classic, 0);
+  }
+
+  G.mode = loadStr('down999_mode', 'classic') === 'endless' ? 'endless' : 'classic';
+  G.charIndex = clamp(loadNum('down999_char', 0), 0, CHARS.length - 1);
+  G.skinIndex = clamp(loadNum('down999_skin', 0), 0, 2);
+  G.best = loadBest(G.mode);
+  bestVal.textContent = G.best;
+
+  const player = {
+    x: W / 2 - 13,
+    y: 0,
+    w: 26,
+    h: 30,
+    vx: 0,
+    vy: 0,
+    onGround: false,
+    ground: null,
+    face: 1,
+    invuln: 0,
+    squash: 0,
+    airStartY: 0,
+    airLoss: 0,
+    missWarned: false,
+    bounced: false,
+  };
+
+  let platforms = [];
+  let items = [];
+  let particles = [];
+  let floaters = [];
+  let genY = 0;
+  let genFloor = 0;
+
+  function curChar() { return CHARS[G.charIndex]; }
+  function curSkin() {
+    const c = curChar();
+    return c.skins[G.skinIndex] || c.skins[0];
+  }
+
+  /* =========================================================
+     离屏预渲染（性能核心）
+     ========================================================= */
+  let dprCap = 1;
+  const bgCanvas = document.createElement('canvas');
+  const gridTile = document.createElement('canvas');
+  let gridPattern = null;
+  const platGrad = {};   // 平台渐变缓存（局部坐标 0..h）
+  const itemSprites = {}; // 道具整图缓存
+  const stars = [];
+
+  for (let i = 0; i < 34; i++) {
+    stars.push({
+      x: ((i * 137 + 17) % 100) / 100 * W,
+      baseY: (i * 271) % 760,
+      s: i % 3 === 0 ? 2 : 1.2,
+    });
+  }
+
+  function buildBackground() {
+    const bs = dprCap;
+    bgCanvas.width = Math.round(W * bs);
+    bgCanvas.height = Math.round(H * bs);
+    const c = bgCanvas.getContext('2d');
+    c.setTransform(bs, 0, 0, bs, 0, 0);
+
+    const g = c.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#080d1b');
+    g.addColorStop(0.45, '#0b1226');
+    g.addColorStop(1, '#0f1830');
+    c.fillStyle = g;
+    c.fillRect(0, 0, W, H);
+
+    const halo = c.createRadialGradient(W * 0.5, H * 0.72, 30, W * 0.5, H * 0.72, W * 0.85);
+    halo.addColorStop(0, 'rgba(50,110,220,0.14)');
+    halo.addColorStop(1, 'rgba(50,110,220,0)');
+    c.fillStyle = halo;
+    c.fillRect(0, 0, W, H);
+
+    const vig = c.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.78);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(0,0,0,0.42)');
+    c.fillStyle = vig;
+    c.fillRect(0, 0, W, H);
+  }
+
+  function buildGrid() {
+    const bs = dprCap;
+    const size = 48;
+    gridTile.width = Math.round(size * bs);
+    gridTile.height = Math.round(size * bs);
+    const c = gridTile.getContext('2d');
+    c.setTransform(bs, 0, 0, bs, 0, 0);
+    c.clearRect(0, 0, size, size);
+    c.strokeStyle = 'rgba(96,132,210,0.10)';
+    c.lineWidth = 1;
+    c.beginPath();
+    c.moveTo(0.5, 0);
+    c.lineTo(0.5, size);
+    c.moveTo(0, 0.5);
+    c.lineTo(size, 0.5);
+    c.stroke();
+    gridPattern = ctx.createPattern(gridTile, 'repeat');
+  }
+
+  function buildGradients() {
+    for (const k in COLORS) platGrad[k] = makeGrad(COLORS[k]);
+    platGrad.__flip = makeGrad(SPRING_FLIP);
+  }
+
+  function makeGrad(col) {
+    const g = ctx.createLinearGradient(0, 0, 0, 15);
+    g.addColorStop(0, col.top);
+    g.addColorStop(0.42, col.body);
+    g.addColorStop(1, col.dark);
+    return g;
+  }
+
+  function drawItemGlyph(c, type, cx, cy, color, s) {
+    c.save();
+    c.translate(cx, cy);
+    c.scale(s, s);
+    c.fillStyle = color;
+    c.strokeStyle = color;
+    c.lineWidth = 2.1;
+    c.lineCap = 'round';
+
+    if (type === 'heart') {
+      c.beginPath();
+      c.moveTo(0, 5.4);
+      c.bezierCurveTo(-7.4, -1.0, -4.6, -7.2, 0, -3.0);
+      c.bezierCurveTo(4.6, -7.2, 7.4, -1.0, 0, 5.4);
+      c.fill();
+    } else if (type === 'wing') {
+      c.beginPath();
+      c.moveTo(-1, 1);
+      c.quadraticCurveTo(-9, -5, -8, 4);
+      c.quadraticCurveTo(-6, 2, -1, 4.5);
+      c.closePath();
+      c.fill();
+      c.beginPath();
+      c.moveTo(1, 1);
+      c.quadraticCurveTo(9, -5, 8, 4);
+      c.quadraticCurveTo(6, 2, 1, 4.5);
+      c.closePath();
+      c.fill();
+    } else if (type === 'flip') {
+      c.beginPath();
+      c.moveTo(-6, -4);
+      c.lineTo(0, 1.5);
+      c.lineTo(6, -4);
+      c.moveTo(-6, 1.5);
+      c.lineTo(0, 7);
+      c.lineTo(6, 1.5);
+      c.stroke();
+    } else if (type === 'shield') {
+      c.beginPath();
+      c.moveTo(0, -6.5);
+      c.lineTo(5.6, -4);
+      c.lineTo(5.6, 1.5);
+      c.quadraticCurveTo(5.6, 6, 0, 7.6);
+      c.quadraticCurveTo(-5.6, 6, -5.6, 1.5);
+      c.lineTo(-5.6, -4);
+      c.closePath();
+      c.fill();
+    } else if (type === 'frost') {
+      c.beginPath();
+      for (let i = 0; i < 3; i++) {
+        const a = i * Math.PI / 3;
+        const dx = Math.cos(a) * 6.4;
+        const dy = Math.sin(a) * 6.4;
+        c.moveTo(-dx, -dy);
+        c.lineTo(dx, dy);
+      }
+      c.stroke();
+      c.beginPath();
+      c.arc(0, 0, 2, 0, TAU);
+      c.fill();
+    }
+    c.restore();
+  }
+
+  // 把「光晕 + 药丸 + 图标」整颗道具预渲染成一张贴图，绘制时只做 drawImage
+  function itemSprite(type) {
+    if (itemSprites[type]) return itemSprites[type];
+    const S = 76;
+    const cv = document.createElement('canvas');
+    cv.width = S;
+    cv.height = S;
+    const c = cv.getContext('2d');
+    const def = ITEM_DEF[type];
+    c.translate(S / 2, S / 2);
+
+    const glow = c.createRadialGradient(0, 0, 2, 0, 0, 31);
+    glow.addColorStop(0, def.color + 'cc');
+    glow.addColorStop(0.45, def.color + '44');
+    glow.addColorStop(1, def.color + '00');
+    c.fillStyle = glow;
+    c.beginPath();
+    c.arc(0, 0, 31, 0, TAU);
+    c.fill();
+
+    const bg = c.createLinearGradient(0, -12, 0, 12);
+    bg.addColorStop(0, '#ffffff');
+    bg.addColorStop(0.3, def.light);
+    bg.addColorStop(1, def.color);
+    c.fillStyle = bg;
+    c.beginPath();
+    c.arc(0, 0, 11, 0, TAU);
+    c.fill();
+
+    c.strokeStyle = 'rgba(255,255,255,0.85)';
+    c.lineWidth = 1.4;
+    c.beginPath();
+    c.arc(0, 0, 11, 0, TAU);
+    c.stroke();
+
+    drawItemGlyph(c, type, 0, 0, '#ffffff', 1);
+
+    itemSprites[type] = cv;
+    return cv;
+  }
+
+  /* =========================================================
+     生成
+     ========================================================= */
+  // 无尽模式的难度曲线拉长：999 层之后仍在缓慢变难
+  function diffT(floor, classicSpan, endlessSpan) {
+    return clamp(floor / (G.mode === 'endless' ? endlessSpan : classicSpan), 0, 1);
+  }
+
+  function pickType(floor) {
+    const t = diffT(floor, 320, 900);
+    const w = {
+      normal: 124 - 74 * t,
+      crumble: floor > 6 ? 14 + 26 * t : 0,
+      conveyor: floor > 4 ? 5 + 20 * t : 0,
+      spike: floor > 14 ? 3 + 23 * t : 0,
+      moving: floor > 20 ? 4 + 20 * t : 0,
+      spring: 9,
+    };
+    let total = 0;
+    for (const k in w) total += w[k];
+    let r = Math.random() * total;
+    for (const k in w) {
+      r -= w[k];
+      if (r <= 0) return k;
+    }
+    return 'normal';
+  }
+
+  function gapFor(floor) {
+    const t = diffT(floor, 280, 700);
+    return rnd(78 + 2 * t, 96 + 12 * t);
+  }
+
+  function makePlatform(y, floor, prev) {
+    const t = diffT(floor, 300, 900);
+    let type = pickType(floor);
+
+    if (prev && prev.type === type && (type === 'spring' || type === 'spike')) {
+      type = 'normal';
+    }
+
+    let pw;
+    switch (type) {
+      case 'spring': pw = rnd(60, 78); break;
+      case 'conveyor': pw = rnd(86, 118); break;
+      default: pw = rnd(116 - 40 * t, 142 - 44 * t);
+    }
+
+    const margin = 50;
+    const minX = margin;
+    const maxX = Math.max(margin, W - pw - margin);
+    let x;
+    if (prev) {
+      const prevC = prev.x + prev.w / 2;
+      let c = prevC + rnd(-112, 112);
+      c = clamp(c, margin + 30, W - margin - 30);
+      x = clamp(c - pw / 2, minX, maxX);
+    } else {
+      x = rnd(minX, maxX);
+    }
+
+    const p = {
+      x, y, w: pw, h: 15,
+      type, floor,
+      t: 0, dx: 0,
+      crumbleT: -1,
+      dead: false,
+      stepped: false,
+      missed: false,
+      dir: 1,
+      baseX: x, range: 0, spd: 0, phase: 0,
+    };
+
+    if (type === 'moving') {
+      p.range = rnd(42, 78);
+      p.spd = rnd(1.5, 2.6);
+      p.phase = rnd(0, TAU);
+      const lo = minX + p.range;
+      const hi = maxX - p.range;
+      p.baseX = hi > lo ? clamp(x, lo, hi) : (minX + maxX) / 2;
+      p.x = p.baseX;
+    }
+    if (type === 'conveyor') {
+      p.dir = Math.random() < 0.5 ? -1 : 1;
+    }
+
+    return p;
+  }
+
+  function spawnItemOn(p) {
+    if (p.type === 'spike') return;
+    if (p.floor < 4) return;
+    if (Math.random() > ITEM_RATE) return;
+
+    items.push({
+      x: p.x + p.w / 2,
+      y: p.y - 30,
+      type: ITEM_POOL[Math.floor(Math.random() * ITEM_POOL.length)],
+      t: rnd(0, TAU),
+      taken: false,
+      pop: 0,
+    });
+  }
+
+  /* =========================================================
+     粒子 / 飘字
+     ========================================================= */
+  function burst(x, y, n, color, spd) {
+    spd = spd || 170;
+    if (particles.length > 200) return;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * TAU;
+      const s = rnd(spd * 0.25, spd);
+      particles.push({
+        x, y,
+        vx: Math.cos(a) * s,
+        vy: Math.sin(a) * s - 50,
+        life: rnd(0.3, 0.72),
+        max: 0.72,
+        size: rnd(1.5, 4.2),
+        color,
+        grav: 700,
+      });
+    }
+  }
+
+  function floatText(x, y, text, color) {
+    if (floaters.length >= 3) floaters.shift();
+    floaters.push({ x: clamp(x, 52, W - 52), y, text, color: color || '#ffffff', t: 0, dur: 1.1 });
+  }
+
+  /* =========================================================
+     重置 / 开始 / 暂停 / 结束
+     ========================================================= */
+  function reset() {
+    platforms = [];
+    items = [];
+    particles = [];
+    floaters = [];
+    G.t = 0;
+    G.elapsed = 0;
+    G.floor = 0;
+    G.shake = 0;
+    G.hitFlash = 0;
+    G.notice = null;
+    G.lavaNear = 0;
+    G.lavaCd = 0;
+    G.lastGroundY = 0;
+    G.won = false;
+    G.floorPop = 0;
+    G.pickups = 0;
+    G.combo = 0;
+    G.maxCombo = 0;
+    G.perfect = 0;
+    G.missCount = 0;
+    G.missPunished = false;
+    G.past999 = false;
+    buffs.wing = 0;
+    buffs.flip = 0;
+    buffs.shield = 0;
+    buffs.frost = 0;
+
+    const ch = curChar();
+    G.maxHearts = ch.hearts;
+    G.hearts = ch.hearts;
+    G.shield = 0;
+    G.shieldTimer = ch.skill.type === 'shield' ? ch.skill.charge : 0;
+
+    const startY = 210;
+    const start = {
+      x: W / 2 - 78, y: startY, w: 156, h: 15,
+      type: 'normal', floor: 0,
+      t: 0, dx: 0, crumbleT: -1, dead: false,
+      stepped: true, missed: false,
+      dir: 1, baseX: 0, range: 0, spd: 0, phase: 0,
+    };
+    platforms.push(start);
+
+    player.w = 26;
+    player.h = 30;
+    player.x = W / 2 - player.w / 2;
+    player.y = startY - player.h;
+    player.vx = 0;
+    player.vy = 0;
+    player.onGround = true;
+    player.ground = start;
+    player.face = 1;
+    player.invuln = 0;
+    player.squash = 0;
+    player.airStartY = player.y;
+    player.airLoss = 0;
+    player.missWarned = false;
+    player.bounced = false;
+
+    genY = startY;
+    genFloor = 1;
+    G.lastGroundY = startY;
+    for (let i = 0; i < 24; i++) {
+      genY += gapFor(genFloor);
+      const prevP = platforms[platforms.length - 1];
+      const p = makePlatform(genY, genFloor, prevP);
+      platforms.push(p);
+      spawnItemOn(p);
+      genFloor++;
+    }
+
+    G.camY = player.y - H * 0.42;
+    G.lavaY = G.camY - 300;
+    acc = 0;
+  }
+
+  function showScreen(name) {
+    ui.classList.toggle('hide', !name);
+    for (const k in screens) screens[k].classList.toggle('hide', k !== name);
+    btnPause.classList.toggle('hide', G.state !== 'playing');
+  }
+
+  function startGame() {
+    reset();
+    G.state = 'playing';
+    touchX = null;
+    touchId = null;
+    keys.left = keys.right = false;
+    G.notice = null;
+    showScreen(null);
+    sfx.start();
+  }
+
+  function pauseGame() {
+    if (G.state !== 'playing') return;
+    G.state = 'paused';
+    keys.left = keys.right = false;
+    touchX = null;
+    touchId = null;
+    $('pauseFloor').textContent = G.floor;
+    $('pauseLife').textContent = G.hearts + ' / ' + G.maxHearts;
+    $('pauseCombo').textContent = G.combo;
+    showScreen('pause');
+  }
+
+  function resumeGame() {
+    if (G.state !== 'paused') return;
+    G.state = 'playing';
+    acc = 0;
+    showScreen(null);
+  }
+
+  function toHome() {
+    G.state = 'ready';
+    reset();
+    setMode(G.mode, false);
+    showScreen('start');
+  }
+
+  function fmtTime(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    return m + ':' + String(s % 60).padStart(2, '0');
+  }
+
+  function gameOver() {
+    if (G.state !== 'playing') return;
+    G.state = 'over';
+    sfx.die();
+    const isNew = G.floor > G.best;
+    if (isNew) {
+      G.best = G.floor;
+      saveNum(BEST_KEY[G.mode], G.best);
+    }
+    $('overKicker').textContent = MODE_LABEL[G.mode];
+    $('overFloor').textContent = G.floor;
+    $('overBest').textContent = G.best;
+    $('overTime').textContent = fmtTime(G.elapsed);
+    $('overCombo').textContent = G.maxCombo;
+    $('overPick').textContent = G.pickups;
+    bestVal.textContent = G.best;
+    $('newRec').classList.toggle('hide', !isNew);
+    touchX = null;
+    touchId = null;
+    showScreen('over');
+  }
+
+  function winGame() {
+    if (G.state !== 'playing' || G.mode !== 'classic') return;
+    G.state = 'won';
+    G.won = true;
+    G.best = Math.max(G.best, TARGET_FLOOR);
+    saveNum(BEST_KEY[G.mode], G.best);
+    bestVal.textContent = G.best;
+    sfx.win();
+    showNotice('999 层', '你到头了');
+    $('winFloor').textContent = TARGET_FLOOR;
+    $('winTime').textContent = fmtTime(G.elapsed);
+    $('winLife').textContent = G.hearts + ' / ' + G.maxHearts;
+    $('winCombo').textContent = G.maxCombo;
+    showScreen('win');
+  }
+
+  /* =========================================================
+     模式切换
+     ========================================================= */
+  const modeTabs = $('modeTabs');
+
+  function setMode(mode, remember) {
+    G.mode = mode === 'endless' ? 'endless' : 'classic';
+    G.best = loadBest(G.mode);
+    bestVal.textContent = G.best;
+
+    const tabs = modeTabs.querySelectorAll('.modeTab');
+    for (let i = 0; i < tabs.length; i++) {
+      tabs[i].classList.toggle('on', tabs[i].getAttribute('data-mode') === G.mode);
+    }
+
+    const endless = G.mode === 'endless';
+    $('btnStart').textContent = endless ? '开 始 深 潜' : '开 始 下 坠';
+    $('bestPrefix').textContent = endless ? '无尽最深' : '本模式最深';
+    $('startTip').innerHTML = endless
+      ? '手机：按住屏幕左右拖动 · 电脑：← → 或 A D<br>没有终点，岩浆只会越来越快 · 空格暂停'
+      : '手机：按住屏幕左右拖动 · 电脑：← → 或 A D<br>踩到地板才安全，连续漏板会扣血 · 空格暂停';
+
+    if (remember) saveNum('down999_mode', G.mode);
+  }
+
+  modeTabs.addEventListener('click', (e) => {
+    const btn = e.target.closest ? e.target.closest('.modeTab') : null;
+    if (!btn) return;
+    e.stopPropagation();
+    const m = btn.getAttribute('data-mode');
+    if (m === G.mode) return;
+    setMode(m, true);
+    sfx.pick();
+  });
+
+  /* =========================================================
+     输入
+     ========================================================= */
+  const keys = { left: false, right: false };
+  let touchX = null;
+  let touchId = null;
+
+  function localX(clientX) {
+    const r = canvas.getBoundingClientRect();
+    return clamp((clientX - r.left) / Math.max(1, r.width) * W, 0, W);
+  }
+
+  window.addEventListener('keydown', (e) => {
+    const k = e.key;
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A') {
+      keys.left = true;
+      e.preventDefault();
+    } else if (k === 'ArrowRight' || k === 'd' || k === 'D') {
+      keys.right = true;
+      e.preventDefault();
+    } else if (k === ' ' || k === 'Enter') {
+      e.preventDefault();
+      if (G.state === 'playing') pauseGame();
+      else if (G.state === 'paused') resumeGame();
+      else if (G.state === 'ready') startGame();
+      else if (G.state === 'over') startGame();
+    } else if (k === 'p' || k === 'P' || k === 'Escape') {
+      if (G.state === 'playing') { e.preventDefault(); pauseGame(); }
+      else if (G.state === 'paused') { e.preventDefault(); resumeGame(); }
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    const k = e.key;
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A') keys.left = false;
+    if (k === 'ArrowRight' || k === 'd' || k === 'D') keys.right = false;
+  });
+
+  window.addEventListener('blur', () => {
+    keys.left = keys.right = false;
+    touchX = null;
+    touchId = null;
+    if (G.state === 'playing') pauseGame();
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && G.state === 'playing') pauseGame();
+  });
+
+  stage.addEventListener('pointerdown', (e) => {
+    if (G.state !== 'playing') return;
+    if (e.target && e.target.closest && e.target.closest('.hudBtn')) return;
+    touchId = e.pointerId;
+    touchX = localX(e.clientX);
+    if (stage.setPointerCapture) {
+      try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+    e.preventDefault();
+  });
+
+  stage.addEventListener('pointermove', (e) => {
+    if (touchId === null || e.pointerId !== touchId) return;
+    touchX = localX(e.clientX);
+    e.preventDefault();
+  });
+
+  function endTouch(e) {
+    if (touchId !== null && e.pointerId !== touchId) return;
+    touchId = null;
+    touchX = null;
+  }
+  stage.addEventListener('pointerup', endTouch);
+  stage.addEventListener('pointercancel', endTouch);
+  stage.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  /* =========================================================
+     角色选择 UI
+     ========================================================= */
+  function drawHero() {
+    const cv = heroCanvas;
+    if (!cv) return;
+    const w = 196, h = 226;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+    const c = cv.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, w, h);
+
+    const g = c.createRadialGradient(w / 2, h - 22, 4, w / 2, h - 22, 62);
+    g.addColorStop(0, 'rgba(150,215,255,0.28)');
+    g.addColorStop(1, 'rgba(150,215,255,0)');
+    c.fillStyle = g;
+    c.fillRect(0, 0, w, h);
+
+    c.strokeStyle = 'rgba(160,210,255,0.45)';
+    c.lineWidth = 1.8;
+    c.beginPath();
+    c.ellipse(w / 2, h - 22, 40, 7.6, 0, 0, TAU);
+    c.stroke();
+    c.strokeStyle = 'rgba(150,200,255,0.14)';
+    c.lineWidth = 1;
+    c.beginPath();
+    c.ellipse(w / 2, h - 22, 55, 10.6, 0, 0, TAU);
+    c.stroke();
+
+    c.fillStyle = 'rgba(8,14,28,0.45)';
+    c.beginPath();
+    c.ellipse(w / 2, h - 22, 19, 4.4, 0, 0, TAU);
+    c.fill();
+
+    c.save();
+    c.translate(w / 2, h - 26);
+    drawCharacter(c, curChar().id, curSkin(), 5.1, 1, 0);
+    c.restore();
+  }
+
+  function renderCharList() {
+    charList.innerHTML = '';
+    CHARS.forEach((c, i) => {
+      const card = document.createElement('div');
+      card.className = 'charCard' + (i === G.charIndex ? ' on' : '');
+
+      const cv = document.createElement('canvas');
+      cv.width = 76;
+      cv.height = 84;
+      const cc = cv.getContext('2d');
+      cc.clearRect(0, 0, 76, 84);
+      cc.save();
+      cc.translate(38, 80);
+      drawCharacter(cc, c.id, c.skins[0], 2.05, 1, 0);
+      cc.restore();
+      card.appendChild(cv);
+
+      const nm = document.createElement('div');
+      nm.className = 'nm';
+      nm.textContent = c.name;
+      card.appendChild(nm);
+
+      card.addEventListener('click', () => {
+        if (G.charIndex === i) return;
+        G.charIndex = i;
+        G.skinIndex = 0;
+        saveNum('down999_char', i);
+        saveNum('down999_skin', 0);
+        renderCharList();
+        renderCharInfo();
+        renderSkinRow();
+        sfx.pick();
+      });
+      charList.appendChild(card);
+    });
+  }
+
+  function renderCharInfo() {
+    const c = curChar();
+    heroName.innerHTML = c.name + '<span>' + c.title + '</span>';
+    heroDesc.textContent = c.desc;
+    $('chipLife').textContent = c.hearts;
+    $('chipSkill').textContent = SKILL_SHORT[c.id] || c.title;
+    drawHero();
+  }
+
+  function renderSkinRow() {
+    skinRow.innerHTML = '';
+    curChar().skins.forEach((sk, i) => {
+      const chip = document.createElement('div');
+      chip.className = 'skinChip' + (i === G.skinIndex ? ' on' : '');
+      chip.textContent = sk.name;
+      chip.style.setProperty('--c', sk.body[1]);
+      chip.addEventListener('click', () => {
+        if (G.skinIndex === i) return;
+        G.skinIndex = i;
+        saveNum('down999_skin', i);
+        renderSkinRow();
+        drawHero();
+        sfx.pick();
+      });
+      skinRow.appendChild(chip);
+    });
+  }
+
+  $('btnStart').addEventListener('click', (e) => { e.stopPropagation(); startGame(); });
+  $('btnRetry').addEventListener('click', (e) => { e.stopPropagation(); startGame(); });
+  $('btnWinAgain').addEventListener('click', (e) => { e.stopPropagation(); startGame(); });
+  $('btnResume').addEventListener('click', (e) => { e.stopPropagation(); resumeGame(); });
+  $('btnRestart').addEventListener('click', (e) => { e.stopPropagation(); startGame(); });
+  $('btnHomePause').addEventListener('click', (e) => { e.stopPropagation(); toHome(); });
+  $('btnHomeOver').addEventListener('click', (e) => { e.stopPropagation(); toHome(); });
+  $('btnHomeWin').addEventListener('click', (e) => { e.stopPropagation(); toHome(); });
+  btnPause.addEventListener('click', (e) => { e.stopPropagation(); pauseGame(); });
+
+  function syncSoundBtn() {
+    btnSound.classList.toggle('off', muted);
+    btnSound.setAttribute('aria-pressed', muted ? 'false' : 'true');
+  }
+  btnSound.addEventListener('click', (e) => {
+    e.stopPropagation();
+    muted = !muted;
+    saveNum('down999_mute', muted ? 1 : 0);
+    syncSoundBtn();
+    if (!muted) sfx.pick();
+  });
+
+  /* =========================================================
+     道具效果
+     ========================================================= */
+  function applyItem(type) {
+    const def = ITEM_DEF[type];
+    sfx.pick();
+    const px = player.x + player.w / 2;
+    const py = player.y - 6;
+
+    if (type === 'heart') {
+      if (G.hearts < G.maxHearts) {
+        G.hearts++;
+        floatText(px, py, '+1 心', '#ff9ab0');
+        sfx.heal();
+      } else {
+        floatText(px, py, '满血', '#ffd0d8');
+      }
+    } else if (type === 'wing') {
+      buffs.wing = def.dur;
+      floatText(px, py, '缓降 ' + def.dur + 's', '#8de8ff');
+      sfx.buff();
+    } else if (type === 'flip') {
+      buffs.flip = def.dur;
+      floatText(px, py, '弹簧反转', '#ffbe6b');
+      sfx.buff();
+    } else if (type === 'shield') {
+      buffs.shield = def.dur;
+      floatText(px, py, '无敌 ' + def.dur + 's', '#b9c4ff');
+      sfx.buff();
+    } else if (type === 'frost') {
+      buffs.frost = def.dur;
+      G.lavaY -= 460;
+      G.lavaCd = Math.max(G.lavaCd, 1.2);
+      floatText(px, py, '岩浆退散', '#c8f2ff');
+      sfx.buff();
+    }
+
+    G.pickups++;
+    burst(px, player.y + player.h / 2, 16, def.light, 210);
+  }
+
+  function updateItems(dt) {
+    for (let i = items.length - 1; i >= 0; i--) {
+      const it = items[i];
+      it.t += dt;
+      if (it.taken) {
+        it.pop += dt * 5;
+        if (it.pop > 1) items.splice(i, 1);
+        continue;
+      }
+      if (it.y < G.camY - 200) {
+        items.splice(i, 1);
+        continue;
+      }
+      if (
+        player.x + player.w > it.x - 18 &&
+        player.x < it.x + 18 &&
+        player.y + player.h > it.y - 18 &&
+        player.y < it.y + 18
+      ) {
+        it.taken = true;
+        it.pop = 0;
+        applyItem(it.type);
+      }
+    }
+  }
+
+  /* =========================================================
+     着陆
+     ========================================================= */
+  function land(p, impact, fresh) {
+    const fallDist = player.airLoss;
+    player.y = p.y - player.h;
+    player.vy = 0;
+    player.onGround = true;
+    player.ground = p;
+    G.lastGroundY = p.y;
+    p.stepped = true;
+
+    // 站在板上时每步都会回到这里，只有真正从空中落下的那一次才结算
+    if (!fresh) {
+      player.airStartY = player.y;
+      player.airLoss = 0;
+      return;
+    }
+
+    // 边缘吸附：落到平台边上时把人轻轻推到板上，手感更宽容
+    const minX = p.x;
+    const maxX = p.x + p.w - player.w;
+    if (player.x < minX) player.x = minX;
+    else if (player.x > maxX) player.x = maxX;
+
+    G.missCount = 0;
+    G.combo++;
+    if (G.combo > G.maxCombo) G.maxCombo = G.combo;
+
+    // 完美落地：踩在平台中段
+    const dxc = Math.abs((player.x + player.w / 2) - (p.x + p.w / 2));
+    if (dxc < p.w * 0.16) {
+      G.perfect++;
+      if (G.combo % 4 === 0) {
+        floatText(player.x + player.w / 2, player.y - 16, 'PERFECT', '#9ff0ff');
+        sfx.perfect();
+        burst(player.x + player.w / 2, p.y, 6, '#bff4ff', 130);
+      }
+    }
+
+    // 连续踩板有回报：每 25 连击回一颗心
+    if (G.combo % 25 === 0 && G.hearts < G.maxHearts) {
+      G.hearts++;
+      floatText(player.x + player.w / 2, player.y - 14, '+1 心', '#ff9ab0');
+      sfx.heal();
+    }
+
+    player.airStartY = player.y;
+    player.airLoss = 0;
+    player.missWarned = false;
+
+    if (p.type === 'spring') {
+      const ch = curChar();
+
+      if (buffs.flip > 0) {
+        player.vy = 780;
+        player.bounced = true;
+        player.onGround = false;
+        player.ground = null;
+        player.squash = 0.7;
+        G.shake = Math.max(G.shake, 5);
+        burst(p.x + p.w / 2, p.y, 14, '#ffb14d', 250);
+        tone(320, 0.16, 'square', 0.08, 120);
+        return;
+      }
+
+      const mul = ch.skill.type === 'springBoost' ? ch.skill.mul : 1;
+      player.vy = -800 * mul;
+      if (Math.abs(player.vx) < 60) {
+        player.vx = (player.x + player.w / 2 < W / 2 ? -1 : 1) * rnd(90, 150);
+      }
+      player.bounced = true;
+      player.onGround = false;
+      player.ground = null;
+      player.squash = 0.9;
+      G.shake = Math.max(G.shake, 4);
+      if (ch.skill.type === 'springBoost') {
+        player.invuln = Math.max(player.invuln, 1.2);
+        floatText(p.x + p.w / 2, p.y - 14, 'BOOST', '#c8ffd8');
+      }
+      burst(p.x + p.w / 2, p.y, 12, '#8dffc4', 230);
+      sfx.spring();
+      return;
+    }
+
+    if (p.type === 'spike') {
+      if (player.invuln <= 0 && buffs.shield <= 0) hurt('spike');
+      player.vy = -520;
+      player.bounced = true;
+      const side = player.x + player.w / 2 < p.x + p.w / 2 ? -1 : 1;
+      player.vx = side * 280;
+      player.onGround = false;
+      player.ground = null;
+      player.x = clamp(player.x, 8, W - 8 - player.w);
+      burst(p.x + p.w / 2, p.y, 10, '#ff7b88', 210);
+      return;
+    }
+
+    // 重摔：落地冲击过大。同一次滞空已被漏板规则罚过就不再叠加
+    if (impact > HEAVY_IMPACT && fallDist > 560 && !player.bounced && !G.missPunished) {
+      const before = G.hearts;
+      hurt('heavy');
+      player.squash = 1;
+      G.shake = Math.max(G.shake, 17);
+      burst(p.x + p.w / 2, p.y, 22, '#ffd08c', 300);
+      burst(p.x + p.w / 2, p.y, 10, '#c8d4ee', 210);
+      if (G.hearts < before) {
+        floatText(player.x + player.w / 2, player.y - 14, '重摔 -1', '#ff9a72');
+        tone(78, 0.46, 'sine', 0.15, 34);
+        noise(0.22, 0.1, 520);
+      } else {
+        floatText(player.x + player.w / 2, player.y - 14, '硬着陆', '#c9d0ff');
+      }
+    }
+    player.bounced = false;
+    G.missPunished = false;
+
+    if (p.type === 'crumble' && p.crumbleT < 0) {
+      p.crumbleT = 0.42;
+    }
+
+    const v = clamp(impact / MAX_FALL, 0, 1);
+    player.squash = Math.max(player.squash, 0.35 + v * 0.65);
+    if (impact > 180) sfx.land(v);
+  }
+
+  function hurt(reason) {
+    if (G.state !== 'playing' || player.invuln > 0 || buffs.shield > 0) return;
+
+    G.combo = 0;
+
+    if (G.shield > 0) {
+      G.shield--;
+      player.invuln = 1.0;
+      G.shake = 9;
+      burst(player.x + player.w / 2, player.y + player.h / 2, 18, '#b9c4ff', 240);
+      floatText(player.x + player.w / 2, player.y - 6, '护盾抵挡', '#c9d0ff');
+      tone(520, 0.18, 'triangle', 0.09, 260);
+      return;
+    }
+
+    G.hearts--;
+    player.invuln = 1.5;
+    G.shake = 13;
+    G.hitFlash = 0.3;
+    burst(player.x + player.w / 2, player.y + player.h / 2, 20, '#ff6b7a', 280);
+    sfx.hurt();
+    if (G.hearts <= 0) gameOver();
+  }
+
+  function showNotice(text, sub) {
+    G.notice = { text, sub, t: 0, dur: 1.9 };
+  }
+
+  /* =========================================================
+     更新（固定步长）
+     ========================================================= */
+  function update(dt) {
+    G.t += dt;
+    G.elapsed += dt;
+    const ch = curChar();
+    const sk = ch.skill;
+
+    /* 护盾充能 */
+    if (sk.type === 'shield') {
+      G.shieldTimer -= dt;
+      if (G.shieldTimer <= 0) {
+        if (G.shield < 2) {
+          G.shield++;
+          floatText(player.x + player.w / 2, player.y - 8, '+护盾', '#c9d0ff');
+          tone(660, 0.14, 'sine', 0.06, 980);
+        }
+        G.shieldTimer = sk.charge;
+      }
+    }
+
+    /* Buff 计时 */
+    for (const k in buffs) {
+      if (buffs[k] > 0) buffs[k] = Math.max(0, buffs[k] - dt);
+    }
+
+    /* 平台 */
+    for (let i = 0; i < platforms.length; i++) {
+      const p = platforms[i];
+      p.t += dt;
+      p.dx = 0;
+      if (p.type === 'moving' && !p.dead) {
+        const nx = p.baseX + Math.sin(p.t * p.spd + p.phase) * p.range;
+        p.dx = nx - p.x;
+        p.x = nx;
+      }
+      if (p.crumbleT >= 0) {
+        p.crumbleT -= dt;
+        if (p.crumbleT <= 0) {
+          p.dead = true;
+          burst(p.x + p.w / 2, p.y + 7, 16, COLORS.crumble.body, 190);
+          sfx.crumble();
+          if (player.ground === p) {
+            player.ground = null;
+            player.onGround = false;
+          }
+        }
+      }
+    }
+
+    /* 水平控制 */
+    const moveMul = sk.type === 'agile' ? sk.moveMul : 1;
+    const maxSpd = 264 * moveMul;
+    let accel = player.onGround ? 3000 : 2300;
+    if (sk.type === 'agile' && !player.onGround) accel *= sk.airAccelMul;
+
+    const dirKey = (keys.left ? -1 : 0) + (keys.right ? 1 : 0);
+
+    if (touchX !== null) {
+      // 跟随：手指位置就是目标，距离决定速度
+      const cx = player.x + player.w / 2;
+      const diff = touchX - cx;
+      if (Math.abs(diff) > 3) {
+        const targetV = clamp(diff * 7.5, -maxSpd, maxSpd);
+        player.vx = lerp(player.vx, targetV, Math.min(1, dt * 16));
+        if (Math.abs(diff) > 6) player.face = diff > 0 ? 1 : -1;
+      } else {
+        player.vx *= Math.pow(0.0016, dt);
+      }
+    } else if (dirKey !== 0) {
+      player.vx += dirKey * accel * dt;
+      player.vx = clamp(player.vx, -maxSpd, maxSpd);
+      player.face = dirKey;
+    } else {
+      const fr = player.onGround ? 3400 : 950;
+      if (player.vx > 0) player.vx = Math.max(0, player.vx - fr * dt);
+      else if (player.vx < 0) player.vx = Math.min(0, player.vx + fr * dt);
+    }
+
+    if (player.onGround && player.ground && !player.ground.dead) {
+      player.x += player.ground.dx;
+      if (player.ground.type === 'conveyor') {
+        player.x += player.ground.dir * 92 * dt;
+      }
+    }
+
+    player.x += player.vx * dt;
+    if (player.x < 8) { player.x = 8; player.vx = 0; }
+    if (player.x + player.w > W - 8) { player.x = W - 8 - player.w; player.vx = 0; }
+
+    /* 垂直 */
+    let maxFall = MAX_FALL;
+    if (buffs.wing > 0) {
+      maxFall = 300;
+    } else if (sk.type === 'glide') {
+      const moving = Math.abs(player.vx) > 40 || dirKey !== 0 || touchX !== null;
+      if (moving && player.vy > 0) maxFall = MAX_FALL * sk.slow;
+    }
+
+    const gravity = buffs.wing > 0 ? GRAV * 0.34 : GRAV;
+
+    const prevBottom = player.y + player.h;
+    player.vy = Math.min(player.vy + gravity * dt, maxFall);
+    player.y += player.vy * dt;
+    const newBottom = player.y + player.h;
+
+    const wasOnGround = player.onGround;
+    if (player.vy >= 0) {
+      player.onGround = false;
+      player.ground = null;
+      const pcx = player.x + player.w / 2;
+      for (let i = 0; i < platforms.length; i++) {
+        const p = platforms[i];
+        if (p.dead) continue;
+        if (prevBottom <= p.y + 4 && newBottom >= p.y) {
+          if (pcx > p.x - LAND_SNAP && pcx < p.x + p.w + LAND_SNAP) {
+            land(p, player.vy, !wasOnGround);
+            break;
+          }
+        }
+      }
+    }
+
+    if (player.squash > 0) player.squash = Math.max(0, player.squash - dt * 5.2);
+    if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
+
+    /* 一次滞空掉得太深就扣血（兜住贴边直落） */
+    if (player.onGround) {
+      player.airStartY = player.y;
+      player.airLoss = 0;
+      player.missWarned = false;
+    } else {
+      player.airLoss = Math.max(0, player.y - player.airStartY);
+      if (player.airLoss > AIR_LIMIT) {
+        player.airStartY = player.y;
+        player.airLoss = 0;
+        G.missPunished = true;
+        const before = G.hearts;
+        hurt('fall');
+        if (G.hearts < before) {
+          G.shake = Math.max(G.shake, 13);
+          showNotice('坠落 -1', '掉得太深了');
+        }
+      }
+    }
+
+    /* 相机 */
+    const targetCam = player.y - H * 0.42;
+    if (targetCam > G.camY) {
+      G.camY = lerp(G.camY, targetCam, Math.min(1, dt * 11));
+    }
+    if (G.camY > player.y - 34) {
+      G.camY = lerp(G.camY, player.y - 34, Math.min(1, dt * 16));
+    }
+
+    /* 岩浆 */
+    if (G.lavaCd > 0) G.lavaCd = Math.max(0, G.lavaCd - dt);
+    const lavaCap = G.mode === 'endless' ? 176 : 100;
+    const lavaSpd = buffs.frost > 0 ? 0 : 54 + Math.min(G.floor * 0.52, lavaCap);
+    G.lavaY += lavaSpd * dt;
+    const grace = Math.max(0, 3 - G.t);
+    let minLava;
+    if (G.lavaCd > 0) minLava = G.camY - 700;
+    else minLava = G.camY + 34 - grace * 110;
+    if (G.lavaY < minLava) G.lavaY = minLava;
+
+    /* 岩浆伤害 */
+    if (player.invuln <= 0 && buffs.shield <= 0 && player.y < G.lavaY + 22) {
+      if (G.shield > 0) {
+        G.shield--;
+        player.invuln = 1.0;
+        G.lavaY -= 480;
+        G.lavaCd = 2.0;
+        burst(player.x + player.w / 2, player.y + 6, 22, '#b9c4ff', 280);
+        floatText(player.x + player.w / 2, player.y - 6, '护盾抵挡', '#c9d0ff');
+      } else {
+        G.hearts--;
+        G.combo = 0;
+        player.invuln = 1.8;
+        G.lavaY -= 420;
+        G.lavaCd = 2.2;
+        G.shake = 17;
+        G.hitFlash = 0.42;
+        burst(player.x + player.w / 2, player.y + 6, 26, '#ff9b4a', 300);
+        sfx.hurt();
+        if (G.hearts <= 0) {
+          gameOver();
+          return;
+        }
+      }
+    }
+
+    /* 掉太深：拉回最近的平台上方 */
+    if (player.y > G.lastGroundY + 720) {
+      const blocked = buffs.shield > 0 || G.shield > 0;
+      if (!blocked) {
+        G.hearts--;
+        G.combo = 0;
+        G.hitFlash = 0.3;
+        sfx.hurt();
+      }
+      player.invuln = Math.max(player.invuln, 1.6);
+      G.shake = 12;
+      G.lavaCd = Math.max(G.lavaCd, 1.8);
+      if (G.hearts <= 0) {
+        gameOver();
+        return;
+      }
+      let target = null;
+      for (let i = 0; i < platforms.length; i++) {
+        const p = platforms[i];
+        if (p.dead) continue;
+        if (p.y > G.camY + 120 && p.y < G.camY + H - 120) { target = p; break; }
+      }
+      if (target) {
+        player.x = clamp(target.x + target.w / 2 - player.w / 2, 8, W - 8 - player.w);
+        player.y = target.y - player.h - 40;
+        player.vy = 0;
+        player.vx = 0;
+      } else {
+        player.y = G.camY + H * 0.42;
+        player.vy = 0;
+        player.vx = 0;
+      }
+      G.lastGroundY = player.y;
+    }
+
+    /* 生成 / 回收 */
+    while (genY < G.camY + H + 280) {
+      genY += gapFor(genFloor);
+      const prevP = platforms[platforms.length - 1];
+      const p = makePlatform(genY, genFloor, prevP);
+      platforms.push(p);
+      spawnItemOn(p);
+      genFloor++;
+    }
+
+    for (let i = platforms.length - 1; i >= 0; i--) {
+      const p = platforms[i];
+      if (p.y < G.camY - 360) {
+        if (player.ground === p) {
+          player.ground = null;
+          player.onGround = false;
+        }
+        platforms.splice(i, 1);
+      }
+    }
+
+    updateItems(dt);
+
+    /* 层数 */
+    for (let i = 0; i < platforms.length; i++) {
+      const p = platforms[i];
+      if (p.floor > G.floor && player.y + player.h >= p.y) {
+        const prev = G.floor;
+        G.floor = p.floor;
+        G.floorPop = 1;
+        if (G.mode === 'classic' && G.floor >= TARGET_FLOOR) {
+          winGame();
+          return;
+        }
+        if (G.mode === 'endless' && G.floor === TARGET_FLOOR && !G.past999) {
+          G.past999 = true;
+          showNotice('999 层', '下面还有，别停');
+          sfx.milestone();
+        }
+        if (Math.floor(G.floor / 100) > Math.floor(prev / 100) && G.floor >= 100) {
+          showNotice('第 ' + (Math.floor(G.floor / 100) * 100) + ' 层', '还在往下，继续');
+          sfx.milestone();
+        }
+      }
+    }
+
+    const lavaDist = player.y - G.lavaY;
+    G.lavaNear = clamp(1 - lavaDist / 240, 0, 1);
+  }
+
+  /* 每帧特效衰减（与物理步长解耦） */
+  function updateFx(dt) {
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      p.vy += p.grav * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.985;
+    }
+    for (let i = floaters.length - 1; i >= 0; i--) {
+      const f = floaters[i];
+      f.t += dt;
+      f.y -= 34 * dt;
+      if (f.t > f.dur) floaters.splice(i, 1);
+    }
+    if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 42);
+    if (G.hitFlash > 0) G.hitFlash = Math.max(0, G.hitFlash - dt * 2.2);
+    if (G.floorPop > 0) G.floorPop = Math.max(0, G.floorPop - dt * 3.4);
+    if (G.notice) {
+      G.notice.t += dt;
+      if (G.notice.t > G.notice.dur) G.notice = null;
+    }
+  }
+
+  /* =========================================================
+     绘制
+     ========================================================= */
+  function drawBackground() {
+    ctx.drawImage(bgCanvas, 0, 0, W, H);
+
+    // 网格（用 pattern 平铺，避免每帧上百次 stroke）
+    if (gridPattern) {
+      const gs = 48;
+      const off = ((-G.camY * 0.55) % gs + gs) % gs;
+      ctx.save();
+      ctx.translate(0, off - gs);
+      ctx.fillStyle = gridPattern;
+      ctx.fillRect(0, 0, W, H + gs * 2);
+      ctx.restore();
+    }
+
+    // 星点
+    ctx.fillStyle = 'rgba(150,190,255,0.16)';
+    for (let i = 0; i < stars.length; i++) {
+      const st = stars[i];
+      const py = ((st.baseY - G.camY * 0.28) % (H + 80) + H + 80) % (H + 80) - 40;
+      ctx.fillRect(st.x, py, st.s, st.s);
+    }
+  }
+
+  function drawPlatform(p) {
+    const sy = p.y - G.camY;
+    if (sy < -70 || sy > H + 70) return;
+
+    const flip = p.type === 'spring' && buffs.flip > 0;
+    const grad = flip ? platGrad.__flip : (platGrad[p.type] || platGrad.normal);
+
+    const w = p.w;
+    const h = p.h;
+
+    let jx = 0, jy = 0;
+    if (p.crumbleT >= 0) {
+      const k = 1 - p.crumbleT / 0.42;
+      jx = (Math.random() - 0.5) * k * 5;
+      jy = (Math.random() - 0.5) * k * 3;
+    }
+
+    ctx.save();
+    ctx.translate(p.x + jx, sy + jy);
+
+    ctx.fillStyle = 'rgba(0,0,0,0.42)';
+    rr(ctx, 2, 7, w, h, 7);
+    ctx.fill();
+
+    ctx.fillStyle = grad;
+    rr(ctx, 0, 0, w, h, 7);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255,255,255,0.62)';
+    rr(ctx, 3, 1.8, w - 6, 3, 1.5);
+    ctx.fill();
+
+    const midX = w / 2;
+
+    if (p.type === 'crumble') {
+      ctx.strokeStyle = 'rgba(90,40,10,0.5)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      for (let i = 0; i < 3; i++) {
+        const cx = w * (0.22 + i * 0.28);
+        ctx.moveTo(cx, 3);
+        ctx.lineTo(cx + (i % 2 ? 4 : -4), h - 3);
+      }
+      ctx.stroke();
+    }
+
+    if (p.type === 'conveyor') {
+      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      const n = Math.max(2, Math.floor(w / 26));
+      const step = (w - 24) / Math.max(1, n - 1);
+      ctx.beginPath();
+      for (let i = 0; i < n; i++) {
+        const ax = 12 + i * step;
+        if (p.dir > 0) {
+          ctx.moveTo(ax - 4, 4.5);
+          ctx.lineTo(ax + 3, 7.5);
+          ctx.lineTo(ax - 4, 10.5);
+        } else {
+          ctx.moveTo(ax + 4, 4.5);
+          ctx.lineTo(ax - 3, 7.5);
+          ctx.lineTo(ax + 4, 10.5);
+        }
+        ctx.closePath();
+      }
+      ctx.fill();
+    }
+
+    if (p.type === 'moving') {
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.beginPath();
+      ctx.moveTo(7, 7.5); ctx.lineTo(12, 4.5); ctx.lineTo(12, 10.5);
+      ctx.closePath();
+      ctx.moveTo(w - 7, 7.5); ctx.lineTo(w - 12, 4.5); ctx.lineTo(w - 12, 10.5);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    if (p.type === 'spike') {
+      const n = Math.max(3, Math.floor(w / 17));
+      const step = w / n;
+      for (let i = 0; i < n; i++) {
+        const bx = i * step + step / 2;
+        ctx.fillStyle = '#ffe3e3';
+        ctx.beginPath();
+        ctx.moveTo(bx - 4.5, 1);
+        ctx.lineTo(bx, -8);
+        ctx.lineTo(bx + 4.5, 1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = 'rgba(150,20,40,0.55)';
+        ctx.beginPath();
+        ctx.moveTo(bx - 1.6, 1);
+        ctx.lineTo(bx, -8);
+        ctx.lineTo(bx + 1.6, 1);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    if (p.type === 'spring') {
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const yy = 2 + i * 2.8;
+        ctx.moveTo(midX - 9, yy);
+        ctx.lineTo(midX + 9, yy + 1.4);
+      }
+      ctx.stroke();
+
+      if (buffs.flip > 0) {
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.beginPath();
+        ctx.moveTo(midX, h + 8);
+        ctx.lineTo(midX - 5, h + 2);
+        ctx.lineTo(midX + 5, h + 2);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  function drawItem(it) {
+    const sy = it.y - G.camY;
+    if (sy < -60 || sy > H + 60) return;
+    const bob = Math.sin(it.t * 2.6) * 3;
+    const pulse = 1 + Math.sin(it.t * 3.4) * 0.06;
+    const sprite = itemSprite(it.type);
+    const S = 76;
+
+    ctx.save();
+    ctx.translate(it.x, sy + bob);
+
+    if (it.taken) {
+      const k = clamp(it.pop, 0, 1);
+      ctx.globalAlpha = Math.max(0, 1 - k);
+      const sc = 1 + k * 1.4;
+      ctx.drawImage(sprite, -S / 2 * sc, -S / 2 * sc, S * sc, S * sc);
+    } else {
+      ctx.drawImage(sprite, -S / 2 * pulse, -S / 2 * pulse, S * pulse, S * pulse);
+    }
+
+    ctx.restore();
+  }
+
+  function rrc(c, x, y, w, h, r) {
+    r = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+
+  /* 角色立绘：原点在脚底中心，向上为负 */
+  function drawCharacter(c, id, skin, s, face, squash) {
+    const p0 = skin.body[0];
+    const p1 = skin.body[1];
+    const p2 = skin.body[2];
+    const eye = skin.eye || '#0b1a2a';
+
+    c.save();
+    if (s !== 1) c.scale(s, s);
+    if (squash) c.scale(1 + squash * 0.26, 1 - squash * 0.3);
+    if (face < 0) c.scale(-1, 1);
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+
+    const grad = c.createLinearGradient(0, -31, 0, 0);
+    grad.addColorStop(0, p0);
+    grad.addColorStop(0.5, p1);
+    grad.addColorStop(1, p2);
+
+    const OUTLINE = 'rgba(8,26,44,0.4)';
+
+    function roundedPoly(pts, r) {
+      const n = pts.length;
+      c.beginPath();
+      for (let i = 0; i < n; i++) {
+        const pa = pts[(i - 1 + n) % n];
+        const pb = pts[i];
+        const pc = pts[(i + 1) % n];
+        const v1x = pb.x - pa.x, v1y = pb.y - pa.y;
+        const v2x = pc.x - pb.x, v2y = pc.y - pb.y;
+        const l1 = Math.hypot(v1x, v1y) || 1;
+        const l2 = Math.hypot(v2x, v2y) || 1;
+        const d1 = Math.min(r, l1 * 0.48);
+        const d2 = Math.min(r, l2 * 0.48);
+        const ax = pb.x - (v1x / l1) * d1;
+        const ay = pb.y - (v1y / l1) * d1;
+        const bx = pb.x + (v2x / l2) * d2;
+        const by = pb.y + (v2y / l2) * d2;
+        if (i === 0) c.moveTo(ax, ay);
+        else c.lineTo(ax, ay);
+        c.quadraticCurveTo(pb.x, pb.y, bx, by);
+      }
+      c.closePath();
+    }
+
+    function shapePath() {
+      if (id === 'ajiu') {
+        c.beginPath();
+        const x = -12, y = -28.6, w = 24, h = 28.2, r = 10.6;
+        c.moveTo(x + r, y);
+        c.arcTo(x + w, y, x + w, y + h, r);
+        c.arcTo(x + w, y + h, x, y + h, r);
+        c.arcTo(x, y + h, x, y, r);
+        c.arcTo(x, y, x + w, y, r);
+        c.closePath();
+      } else if (id === 'miao') {
+        c.beginPath();
+        c.ellipse(0, -14.6, 13.2, 13.6, 0, 0, TAU);
+      } else if (id === 'tiedan') {
+        c.beginPath();
+        const x = -11, y = -28.6, w = 22, h = 27.2, r = 8.6;
+        c.moveTo(x + r, y);
+        c.arcTo(x + w, y, x + w, y + h, r);
+        c.arcTo(x + w, y + h, x, y + h, r);
+        c.arcTo(x, y + h, x, y, r);
+        c.arcTo(x, y, x + w, y, r);
+        c.closePath();
+      } else if (id === 'tanhuang') {
+        roundedPoly([
+          { x: 0, y: -30.6 },
+          { x: 12, y: -15.2 },
+          { x: 0, y: 0.4 },
+          { x: -12, y: -15.2 },
+        ], 6.8);
+      } else {
+        roundedPoly([
+          { x: 0, y: -31.6 },
+          { x: 13, y: -1.2 },
+          { x: -13, y: -1.2 },
+        ], 7.8);
+      }
+    }
+
+    // 猫耳（在身体后面）
+    if (id === 'miao') {
+      c.fillStyle = p1;
+      c.strokeStyle = OUTLINE;
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.moveTo(-10.2, -24.4);
+      c.lineTo(-11.4, -32.6);
+      c.lineTo(-4.4, -28.4);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.beginPath();
+      c.moveTo(10.2, -24.4);
+      c.lineTo(11.4, -32.6);
+      c.lineTo(4.4, -28.4);
+      c.closePath();
+      c.fill();
+      c.stroke();
+    }
+
+    // 天线（在身体后面）
+    if (id === 'tiedan') {
+      c.strokeStyle = p2;
+      c.lineWidth = 1.8;
+      c.beginPath();
+      c.moveTo(0, -28);
+      c.lineTo(0, -32.6);
+      c.stroke();
+      c.fillStyle = '#ff8f5a';
+      c.beginPath();
+      c.arc(0, -33.6, 2.2, 0, TAU);
+      c.fill();
+      c.globalAlpha = 0.3;
+      c.beginPath();
+      c.arc(0, -33.6, 4.2, 0, TAU);
+      c.fill();
+      c.globalAlpha = 1;
+    }
+
+    // 主体
+    shapePath();
+    c.fillStyle = grad;
+    c.fill();
+    c.strokeStyle = OUTLINE;
+    c.lineWidth = 1.3;
+    c.stroke();
+
+    // 顶部高光 / 底部暗面
+    c.save();
+    shapePath();
+    c.clip();
+    c.fillStyle = 'rgba(255,255,255,0.46)';
+    if (id === 'huaxiang') {
+      c.beginPath();
+      c.moveTo(-6.4, -27.4);
+      c.quadraticCurveTo(-3.4, -21, -0.6, -26.6);
+      c.quadraticCurveTo(-3, -24.4, -6.4, -27.4);
+      c.closePath();
+      c.fill();
+    } else {
+      rrc(c, -8, -26.2, 9.6, 3.8, 1.9);
+      c.fill();
+    }
+    c.fillStyle = 'rgba(10,26,44,0.1)';
+    c.fillRect(-16, -9, 32, 14);
+    c.restore();
+
+    // 五官
+    if (id === 'ajiu') {
+      c.fillStyle = eye;
+      c.beginPath();
+      c.arc(-4.6, -17.4, 2.4, 0, TAU);
+      c.arc(4.6, -17.4, 2.4, 0, TAU);
+      c.fill();
+      c.fillStyle = '#ffffff';
+      c.beginPath();
+      c.arc(-3.7, -18.3, 0.95, 0, TAU);
+      c.arc(5.5, -18.3, 0.95, 0, TAU);
+      c.fill();
+      c.strokeStyle = 'rgba(60,40,40,0.5)';
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.arc(0, -12.4, 2.3, 0.18 * Math.PI, 0.82 * Math.PI);
+      c.stroke();
+    } else if (id === 'miao') {
+      c.fillStyle = eye;
+      c.beginPath();
+      c.ellipse(-4.6, -16.4, 2.1, 2.9, 0, 0, TAU);
+      c.ellipse(4.6, -16.4, 2.1, 2.9, 0, 0, TAU);
+      c.fill();
+      c.fillStyle = '#ffffff';
+      c.beginPath();
+      c.arc(-3.8, -17.5, 0.95, 0, TAU);
+      c.arc(5.4, -17.5, 0.95, 0, TAU);
+      c.fill();
+      c.fillStyle = '#e07a9a';
+      c.beginPath();
+      c.moveTo(0, -12.2);
+      c.lineTo(-1.4, -13.8);
+      c.lineTo(1.4, -13.8);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = 'rgba(80,40,50,0.5)';
+      c.lineWidth = 1;
+      c.beginPath();
+      c.arc(-1.4, -11.6, 1.3, 0, Math.PI);
+      c.arc(1.4, -11.6, 1.3, 0, Math.PI);
+      c.stroke();
+    } else if (id === 'tiedan') {
+      c.fillStyle = 'rgba(12,24,40,0.82)';
+      rrc(c, -7, -21.6, 14, 7.2, 2.4);
+      c.fill();
+      c.fillStyle = '#8ef0ff';
+      rrc(c, -5, -19.4, 10, 2.8, 1.4);
+      c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.85)';
+      rrc(c, -4, -19, 3.4, 1.2, 0.6);
+      c.fill();
+    } else if (id === 'tanhuang') {
+      c.fillStyle = eye;
+      c.beginPath();
+      c.arc(-4.4, -17.4, 2.6, 0, TAU);
+      c.arc(4.4, -17.4, 2.6, 0, TAU);
+      c.fill();
+      c.fillStyle = '#ffffff';
+      c.beginPath();
+      c.arc(-3.5, -18.4, 1, 0, TAU);
+      c.arc(5.3, -18.4, 1, 0, TAU);
+      c.fill();
+      c.strokeStyle = 'rgba(60,40,40,0.5)';
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.arc(0, -13.4, 2.2, 0.15 * Math.PI, 0.85 * Math.PI);
+      c.stroke();
+    } else {
+      c.fillStyle = eye;
+      c.beginPath();
+      c.arc(-4, -18.6, 2.3, 0, TAU);
+      c.arc(4, -18.6, 2.3, 0, TAU);
+      c.fill();
+      c.fillStyle = '#ffffff';
+      c.beginPath();
+      c.arc(-3.2, -19.5, 0.9, 0, TAU);
+      c.arc(4.8, -19.5, 0.9, 0, TAU);
+      c.fill();
+      c.fillStyle = '#f0a04a';
+      c.beginPath();
+      c.moveTo(0, -14.2);
+      c.lineTo(-2.2, -11.4);
+      c.lineTo(2.2, -11.4);
+      c.closePath();
+      c.fill();
+    }
+
+    c.restore();
+  }
+
+  function drawPlayer() {
+    if (player.invuln > 0 && Math.floor(player.invuln * 16) % 2 === 0) return;
+
+    const sx = player.x;
+    const sy = player.y - G.camY;
+    if (sy < -90 || sy > H + 90) return;
+
+    const w = player.w;
+    const h = player.h;
+    const skin = curSkin();
+    const ch = curChar();
+
+    ctx.save();
+
+    // 高速下坠拖影
+    if (player.vy > 420) {
+      const a = clamp((player.vy - 420) / 420, 0, 0.5);
+      ctx.globalAlpha = a * 0.5;
+      ctx.fillStyle = skin.body[1];
+      for (let i = 1; i <= 3; i++) {
+        rr(ctx, sx + 4, sy - i * 11, w - 8, 7, 3.5);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    const cx = sx + w / 2;
+    const by = sy + h;
+
+    ctx.translate(cx, by);
+
+    if (player.onGround && player.ground) {
+      ctx.globalAlpha = 0.3;
+      ctx.fillStyle = '#000';
+      ctx.beginPath();
+      ctx.ellipse(0, 1, w * 0.6, 3.2, 0, 0, TAU);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    drawCharacter(ctx, ch.id, skin, 1.32, player.face, player.squash);
+
+    ctx.restore();
+
+    if (buffs.shield > 0 || G.shield > 0) {
+      const pulse = 1 + Math.sin(G.t * 6) * 0.05;
+      ctx.save();
+      ctx.globalAlpha = buffs.shield > 0 ? 0.55 : 0.28;
+      ctx.strokeStyle = '#b9c4ff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(cx, sy + h / 2, (w * 0.95 + 5) * pulse, (h * 0.78 + 5) * pulse, 0, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawParticles() {
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      const a = clamp(p.life / p.max, 0, 1);
+      ctx.globalAlpha = a * 0.95;
+      ctx.fillStyle = p.color;
+      const s = p.size * (0.5 + a * 0.5);
+      ctx.fillRect(p.x - s / 2, p.y - G.camY - s / 2, s, s);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.textAlign = 'center';
+    for (let i = 0; i < floaters.length; i++) {
+      const f = floaters[i];
+      const k = f.t / f.dur;
+      ctx.globalAlpha = clamp(1 - k * k, 0, 1);
+      ctx.font = '800 14px ' + FONT;
+      ctx.fillStyle = f.color;
+      ctx.shadowColor = 'rgba(0,0,0,0.65)';
+      ctx.shadowBlur = 6;
+      ctx.fillText(f.text, f.x, f.y - G.camY);
+      ctx.shadowBlur = 0;
+    }
+    ctx.globalAlpha = 1;
+    ctx.textAlign = 'left';
+  }
+
+  /* 熔岩：预采样波点 + 缓存渐变，避免每帧新建对象 */
+  const WAVE_N = Math.ceil((W + 24) / 7) + 1;
+  const waveX = new Float32Array(WAVE_N);
+  const waveY = new Float32Array(WAVE_N);
+  for (let i = 0; i < WAVE_N; i++) waveX[i] = -12 + i * 7;
+
+  let lavaGradHot = null;
+  let lavaGradCold = null;
+  let lavaGradDepth = null;
+
+  function buildLavaGradients() {
+    lavaGradHot = ctx.createLinearGradient(0, -150, 0, 16);
+    lavaGradHot.addColorStop(0, 'rgba(190,28,26,0)');
+    lavaGradHot.addColorStop(0.42, 'rgba(232,56,30,0.85)');
+    lavaGradHot.addColorStop(0.78, 'rgba(255,116,40,1)');
+    lavaGradHot.addColorStop(1, 'rgba(255,196,110,1)');
+
+    lavaGradCold = ctx.createLinearGradient(0, -150, 0, 16);
+    lavaGradCold.addColorStop(0, 'rgba(60,110,180,0)');
+    lavaGradCold.addColorStop(0.42, 'rgba(90,160,230,0.7)');
+    lavaGradCold.addColorStop(0.78, 'rgba(140,215,255,1)');
+    lavaGradCold.addColorStop(1, 'rgba(220,246,255,1)');
+
+    lavaGradDepth = ctx.createLinearGradient(0, -240, 0, 0);
+    lavaGradDepth.addColorStop(0, 'rgba(54,0,4,0.72)');
+    lavaGradDepth.addColorStop(0.55, 'rgba(54,0,4,0.22)');
+    lavaGradDepth.addColorStop(1, 'rgba(54,0,4,0)');
+  }
+
+  function drawLava() {
+    const top = G.lavaY - G.camY;
+    if (top < -340) return;
+
+    const frozen = buffs.frost > 0;
+
+    for (let i = 0; i < WAVE_N; i++) {
+      const x = waveX[i];
+      waveY[i] = top
+        + Math.sin(x * 0.038 + G.t * 3.4) * 9
+        + Math.sin(x * 0.098 - G.t * 5.2) * 3.6
+        + Math.sin(x * 0.017 + G.t * 1.7) * 5;
+    }
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(-12, top - 460);
+    ctx.lineTo(W + 12, top - 460);
+    for (let i = WAVE_N - 1; i >= 0; i--) ctx.lineTo(waveX[i], waveY[i]);
+    ctx.closePath();
+    ctx.fillStyle = frozen ? '#2a3f6e' : '#8e1218';
+    ctx.fill();
+
+    ctx.save();
+    ctx.clip();
+    ctx.translate(0, top);
+    ctx.fillStyle = frozen ? lavaGradCold : lavaGradHot;
+    ctx.fillRect(-12, -160, W + 24, 190);
+
+    ctx.globalAlpha = 0.16;
+    ctx.strokeStyle = frozen ? '#e0f6ff' : '#ffe9b0';
+    ctx.lineWidth = 2;
+    for (let k = 0; k < 3; k++) {
+      const yy = -30 - k * 30;
+      ctx.beginPath();
+      for (let x = -10; x <= W + 10; x += 10) {
+        const y2 = yy + Math.sin(x * 0.031 + G.t * (1.8 + k * 0.5) + k * 2) * 5;
+        if (x === -10) ctx.moveTo(x, y2);
+        else ctx.lineTo(x, y2);
+      }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.fillStyle = lavaGradDepth;
+    ctx.fillRect(-12, -240, W + 24, 245);
+    ctx.restore();
+
+    // 波浪高光
+    ctx.beginPath();
+    for (let i = 0; i < WAVE_N; i++) {
+      if (i === 0) ctx.moveTo(waveX[i], waveY[i]);
+      else ctx.lineTo(waveX[i], waveY[i]);
+    }
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    for (let k = 3; k >= 1; k--) {
+      ctx.strokeStyle = frozen
+        ? 'rgba(140,210,255,' + (0.07 * k).toFixed(3) + ')'
+        : 'rgba(255,104,40,' + (0.07 * k).toFixed(3) + ')';
+      ctx.lineWidth = 14 * k;
+      ctx.stroke();
+    }
+
+    ctx.beginPath();
+    for (let i = 0; i < WAVE_N; i++) {
+      if (i === 0) ctx.moveTo(waveX[i], waveY[i]);
+      else ctx.lineTo(waveX[i], waveY[i]);
+    }
+    ctx.strokeStyle = frozen ? 'rgba(230,250,255,0.9)' : 'rgba(255,236,196,0.85)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawHeart(cx, cy, s, filled) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(s, s);
+    ctx.beginPath();
+    ctx.arc(-2.7, -2.4, 3.1, Math.PI, 0);
+    ctx.arc(2.7, -2.4, 3.1, Math.PI, 0);
+    ctx.lineTo(0, 4.6);
+    ctx.closePath();
+
+    if (filled) {
+      const g = ctx.createLinearGradient(0, -5, 0, 5);
+      g.addColorStop(0, '#ff9aa8');
+      g.addColorStop(1, '#e8344c');
+      ctx.fillStyle = g;
+      ctx.shadowColor = 'rgba(0,0,0,0.55)';
+      ctx.shadowBlur = 6;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = 'rgba(255,240,245,0.55)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.6)';
+      ctx.beginPath();
+      ctx.ellipse(-2.6, -3.4, 1.4, 1, -0.5, 0, TAU);
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = 'rgba(120,140,180,0.5)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawShieldIcon(cx, cy, s) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(s, s);
+    ctx.beginPath();
+    ctx.moveTo(0, -5.4);
+    ctx.lineTo(4.6, -3.2);
+    ctx.lineTo(4.6, 1.2);
+    ctx.quadraticCurveTo(4.6, 5, 0, 6.4);
+    ctx.quadraticCurveTo(-4.6, 5, -4.6, 1.2);
+    ctx.lineTo(-4.6, -3.2);
+    ctx.closePath();
+    ctx.fillStyle = '#a9b6ff';
+    ctx.shadowColor = 'rgba(150,170,255,0.7)';
+    ctx.shadowBlur = 8;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.restore();
+  }
+
+  function drawBuffBar() {
+    const list = [];
+    if (buffs.wing > 0) list.push({ t: 'wing', v: buffs.wing / ITEM_DEF.wing.dur, c: ITEM_DEF.wing.color });
+    if (buffs.flip > 0) list.push({ t: 'flip', v: buffs.flip / ITEM_DEF.flip.dur, c: ITEM_DEF.flip.color });
+    if (buffs.shield > 0) list.push({ t: 'shield', v: buffs.shield / ITEM_DEF.shield.dur, c: ITEM_DEF.shield.color });
+    if (buffs.frost > 0) list.push({ t: 'frost', v: buffs.frost / ITEM_DEF.frost.dur, c: ITEM_DEF.frost.color });
+    if (!list.length) return;
+
+    const y = 62;
+    for (let i = 0; i < list.length; i++) {
+      const x = 16 + i * 38;
+      const b = list[i];
+      ctx.save();
+      ctx.fillStyle = 'rgba(8,14,28,0.6)';
+      rr(ctx, x, y, 32, 32, 8);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(x + 16, y + 16, 11, -Math.PI / 2, -Math.PI / 2 + TAU * b.v);
+      ctx.strokeStyle = b.c;
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      drawItemGlyph(ctx, b.t, x + 16, y + 16, '#ffffff', 0.85);
+      ctx.restore();
+    }
+  }
+
+  function drawHUD() {
+    /* 生命 */
+    for (let i = 0; i < G.maxHearts; i++) {
+      drawHeart(24 + i * 23, 30, 1.4, i < G.hearts);
+    }
+
+    /* 护盾 */
+    let hx = 24 + G.maxHearts * 23;
+    for (let i = 0; i < G.shield; i++) {
+      drawShieldIcon(hx + 3, 30, 1.05);
+      hx += 18;
+    }
+
+    /* 深度：居中 */
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.shadowColor = 'rgba(0,0,0,0.8)';
+    ctx.shadowBlur = 10;
+
+    ctx.fillStyle = 'rgba(176,198,236,0.62)';
+    ctx.font = '700 9px ' + FONT;
+    ctx.fillText('D E P T H', W / 2, 24);
+
+    const pop = 1 + G.floorPop * 0.14;
+    ctx.save();
+    ctx.translate(W / 2, 56);
+    ctx.scale(pop, pop);
+    ctx.fillStyle = '#f2f8ff';
+    ctx.font = '800 38px ' + NUMFONT;
+    ctx.fillText(String(G.floor), 0, 0);
+    ctx.restore();
+
+    if (G.mode === 'endless') {
+      // 无尽模式没有上限，用一个呼吸感的 ∞ 代替进度
+      ctx.globalAlpha = 0.55 + Math.sin(G.t * 2) * 0.22;
+      ctx.fillStyle = '#bfe2ff';
+      ctx.font = '800 15px ' + NUMFONT;
+      ctx.fillText('∞', W / 2, 74);
+      ctx.globalAlpha = 1;
+    } else {
+      ctx.fillStyle = 'rgba(196,216,248,0.6)';
+      ctx.font = '700 10px ' + FONT;
+      ctx.fillText('/ ' + TARGET_FLOOR, W / 2, 72);
+
+      const bw = 118, bh = 3;
+      const bx = W / 2 - bw / 2, by = 80;
+      ctx.fillStyle = 'rgba(10,18,34,0.5)';
+      rr(ctx, bx, by, bw, bh, 2);
+      ctx.fill();
+      const pr = clamp(G.floor / TARGET_FLOOR, 0, 1);
+      if (pr > 0.005) {
+        const g = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+        g.addColorStop(0, '#5fe0ff');
+        g.addColorStop(1, '#ffb35f');
+        ctx.fillStyle = g;
+        rr(ctx, bx, by, Math.max(2, bw * pr), bh, 2);
+        ctx.fill();
+      }
+    }
+
+    /* 连击（放在右上角按钮下方） */
+    if (G.combo >= 5) {
+      ctx.textAlign = 'right';
+      ctx.font = '800 15px ' + NUMFONT;
+      ctx.fillStyle = G.combo >= 25 ? '#ffd98a' : '#9fe8ff';
+      ctx.shadowColor = G.combo >= 25 ? 'rgba(255,190,90,0.7)' : 'rgba(90,200,255,0.6)';
+      ctx.fillText('×' + G.combo, W - 18, 68);
+      ctx.font = '700 9px ' + FONT;
+      ctx.fillStyle = 'rgba(180,200,235,0.6)';
+      ctx.shadowBlur = 0;
+      ctx.fillText('C O M B O', W - 18, 80);
+    }
+
+    ctx.restore();
+
+    drawBuffBar();
+
+    /* 岩浆贴近时的红色警告 */
+    if (G.lavaNear > 0.05 && G.state === 'playing') {
+      const a = G.lavaNear * 0.5;
+      const vg = ctx.createLinearGradient(0, 0, 0, 210);
+      vg.addColorStop(0, 'rgba(255,60,50,' + (a * 0.9).toFixed(3) + ')');
+      vg.addColorStop(1, 'rgba(255,60,50,0)');
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, W, 210);
+
+      if (G.lavaNear > 0.55) {
+        ctx.globalAlpha = 0.4 + Math.sin(G.t * 12) * 0.3;
+        ctx.strokeStyle = '#ff5a4a';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(2, 2, W - 4, H - 4);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    /* 里程碑提示 */
+    if (G.notice) {
+      const n = G.notice;
+      const k = n.t / n.dur;
+      let a = 1;
+      if (k < 0.12) a = k / 0.12;
+      else if (k > 0.6) a = 1 - (k - 0.6) / 0.4;
+      a = clamp(a, 0, 1);
+      const yy = H * 0.34 - (1 - Math.min(1, k * 3)) * 16;
+
+      ctx.globalAlpha = a;
+      ctx.textAlign = 'center';
+      ctx.font = '800 30px ' + FONT;
+      ctx.fillStyle = '#ffe9a8';
+      ctx.shadowColor = 'rgba(255,180,80,0.8)';
+      ctx.shadowBlur = 20;
+      ctx.fillText(n.text, W / 2, yy);
+      ctx.shadowBlur = 0;
+      if (n.sub) {
+        ctx.font = '600 13px ' + FONT;
+        ctx.fillStyle = 'rgba(200,220,250,0.8)';
+        ctx.fillText(n.sub, W / 2, yy + 24);
+      }
+      ctx.globalAlpha = 1;
+      ctx.textAlign = 'left';
+    }
+
+    /* 正在深坠：下方泛红 + 向下箭头 */
+    if (G.state === 'playing' && !player.onGround && player.airLoss > 300) {
+      const k = clamp((player.airLoss - 300) / (AIR_LIMIT - 300), 0, 1);
+      const dg = ctx.createLinearGradient(0, H - 150, 0, H);
+      dg.addColorStop(0, 'rgba(255,58,48,0)');
+      dg.addColorStop(1, 'rgba(255,58,48,' + (0.14 + k * 0.34).toFixed(3) + ')');
+      ctx.fillStyle = dg;
+      ctx.fillRect(0, H - 150, W, 150);
+
+      if (k > 0.45) {
+        ctx.globalAlpha = 0.35 + Math.sin(G.t * 9) * 0.28;
+        ctx.fillStyle = '#ff6a55';
+        const ax = player.x + player.w / 2;
+        const ay = Math.min(H - 26, player.y - G.camY + player.h + 26);
+        ctx.beginPath();
+        ctx.moveTo(ax - 9, ay - 12);
+        ctx.lineTo(ax + 9, ay - 12);
+        ctx.lineTo(ax, ay + 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    /* 受击闪红 */
+    if (G.hitFlash > 0) {
+      ctx.fillStyle = 'rgba(255,40,50,' + (G.hitFlash * 0.4).toFixed(3) + ')';
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  function draw() {
+    const sx = canvas.width / W;
+    const sy = canvas.height / H;
+    ctx.setTransform(sx, 0, 0, sy, 0, 0);
+
+    drawBackground();
+
+    let ox = 0, oy = 0;
+    if (G.shake > 0.3) {
+      ox = (Math.random() - 0.5) * G.shake;
+      oy = (Math.random() - 0.5) * G.shake;
+    }
+
+    ctx.save();
+    ctx.translate(ox, oy);
+
+    for (let i = 0; i < platforms.length; i++) {
+      if (!platforms[i].dead) drawPlatform(platforms[i]);
+    }
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      if (it.y > G.camY - 100 && it.y < G.camY + H + 100) drawItem(it);
+    }
+    drawParticles();
+    if (G.state === 'playing' || G.state === 'over' || G.state === 'paused' || G.state === 'won') {
+      drawPlayer();
+    }
+
+    ctx.restore();
+
+    drawLava();
+    if (G.state !== 'ready') drawHUD();
+  }
+
+  /* =========================================================
+     主循环（固定步长 + 每帧绘制）
+     ========================================================= */
+  let lastTs = 0;
+  let acc = 0;
+
+  function loop(ts) {
+    requestAnimationFrame(loop);
+    if (!lastTs) lastTs = ts;
+    let dt = (ts - lastTs) / 1000;
+    lastTs = ts;
+    if (dt > 0.25) dt = 0.25;
+    if (dt <= 0) return;
+
+    if (G.state === 'playing') {
+      acc += dt;
+      let guard = 0;
+      while (acc >= STEP && guard < 12) {
+        update(STEP);
+        acc -= STEP;
+        guard++;
+        if (G.state !== 'playing') break;
+      }
+      if (guard >= 12) acc = 0;
+      updateFx(dt);
+    } else {
+      G.t += dt;
+      acc = 0;
+      updateFx(dt);
+    }
+
+    draw();
+  }
+
+  /* =========================================================
+     自适应
+     ========================================================= */
+  let resizeQueued = false;
+  function resize() {
+    const padX = 12;
+    const padY = 12;
+    const availW = Math.max(160, window.innerWidth - padX * 2);
+    const availH = Math.max(200, window.innerHeight - padY * 2);
+    const scale = Math.min(availW / W, availH / H);
+
+    const cw = Math.floor(W * scale);
+    const chh = Math.floor(H * scale);
+
+    stage.style.width = cw + 'px';
+    stage.style.height = chh + 'px';
+    stage.style.fontSize = (chh / 46).toFixed(2) + 'px';
+
+    dprCap = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(cw * dprCap);
+    canvas.height = Math.round(chh * dprCap);
+    canvas.style.width = cw + 'px';
+    canvas.style.height = chh + 'px';
+
+    buildBackground();
+    buildGrid();
+    buildGradients();
+    buildLavaGradients();
+  }
+
+  function onResize() {
+    if (resizeQueued) return;
+    resizeQueued = true;
+    requestAnimationFrame(() => {
+      resizeQueued = false;
+      resize();
+    });
+  }
+
+  window.addEventListener('resize', onResize);
+  window.addEventListener('orientationchange', () => setTimeout(resize, 120));
+
+  /* =========================================================
+     启动
+     ========================================================= */
+  resize();
+  renderCharList();
+  renderCharInfo();
+  renderSkinRow();
+  syncSoundBtn();
+  setMode(G.mode, false);
+  reset();
+  G.state = 'ready';
+  showScreen('start');
+  requestAnimationFrame(loop);
+
+  /* 调试/自动化接口 */
+  window.__down999 = {
+    G,
+    player,
+    buffs,
+    get platforms() { return platforms; },
+    get items() { return items; },
+    get chars() { return CHARS; },
+    start: startGame,
+    pause: pauseGame,
+    resume: resumeGame,
+    selectChar(i, s) {
+      G.charIndex = clamp(i, 0, CHARS.length - 1);
+      G.skinIndex = clamp(s || 0, 0, curChar().skins.length - 1);
+      renderCharList();
+      renderCharInfo();
+      renderSkinRow();
+    },
+    press(dir) {
+      keys.left = dir === 'left';
+      keys.right = dir === 'right';
+    },
+    touch(x) { touchX = x; },
+  };
+
+})();
+</script>
+</body>
+</html>
