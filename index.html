@@ -31,6 +31,10 @@
     touch-action:none;
     font-size:14px;
   }
+  #stage.full{
+    border-radius:0;
+    box-shadow:none;
+  }
   canvas{display:block;width:100%;height:100%;}
 
   /* ---------- 画布内 HUD 按钮 ---------- */
@@ -626,8 +630,9 @@
   /* =========================================================
      常量
      ========================================================= */
-  const W = 480;
-  const H = 720;
+  // 逻辑画布：高度固定 720，宽度按屏幕比例算，这样手机上能铺满
+  let W = 480;
+  let H = 720;
   const GRAV = 1560;
   const MAX_FALL = 840;
   // 单次滞空的最大下坠距离，超过直接扣血
@@ -690,7 +695,7 @@
       id: 'ajiu',
       name: '阿九',
       title: '新手旅人',
-      desc: '血最厚，而且每局能免死复活一次，复活时清空岩浆和弹道。',
+      desc: '血最厚，每局能复活一次，复活时清空岩浆和弹道。',
       hearts: 5,
       skill: { type: 'revive', heal: 2 },
       skins: [
@@ -755,7 +760,7 @@
 
   // 开始界面上的特技短标签
   const SKILL_SHORT = {
-    ajiu: '免死复活 · 5 心',
+    ajiu: '复活一次 · 5 心',
     miao: '免费冲刺 · 2.2s',
     tiedan: '3 层护盾 · 碎盾清弹',
     tanhuang: '超高弹 · 1.8s 无敌',
@@ -1034,12 +1039,16 @@
   const itemSprites = {}; // 道具整图缓存
   const stars = [];
 
-  for (let i = 0; i < 34; i++) {
-    stars.push({
-      x: ((i * 137 + 17) % 100) / 100 * W,
-      baseY: (i * 271) % 760,
-      s: i % 3 === 0 ? 2 : 1.2,
-    });
+  // 逻辑宽度会随屏幕比例变化，星点要跟着重排
+  function buildStars() {
+    stars.length = 0;
+    for (let i = 0; i < 34; i++) {
+      stars.push({
+        x: ((i * 137 + 17) % 100) / 100 * W,
+        baseY: (i * 271) % 760,
+        s: i % 3 === 0 ? 2 : 1.2,
+      });
+    }
   }
 
   function buildBackground() {
@@ -1293,7 +1302,7 @@
       default: pw = rnd(116 - 40 * t, 142 - 44 * t);
     }
 
-    const margin = 50;
+    const margin = Math.round(W * 0.105);
     const minX = margin;
     const maxX = Math.max(margin, W - pw - margin);
     let x;
@@ -2697,7 +2706,7 @@
     if (G.hearts <= 0 && !tryRevive()) gameOver();
   }
 
-  /* 阿九：每局一次的免死 */
+  /* 阿九：每局一次复活 */
   function tryRevive() {
     const sk = curChar().skill;
     if (sk.type !== 'revive' || G.reviveUsed) return false;
@@ -2712,7 +2721,7 @@
     projectiles.length = 0;
     warns.length = 0;
 
-    showNotice('九命', '免死一次 · 岩浆退散');
+    showNotice('复活', '岩浆退散 · 弹道清空');
     burst(player.x + player.w / 2, player.y + player.h / 2, 44, '#ffd98a', 340);
     sfx.win();
     return true;
@@ -3606,10 +3615,16 @@
   }
 
   /* 熔岩：预采样波点 + 缓存渐变，避免每帧新建对象 */
-  const WAVE_N = Math.ceil((W + 24) / 7) + 1;
-  const waveX = new Float32Array(WAVE_N);
-  const waveY = new Float32Array(WAVE_N);
-  for (let i = 0; i < WAVE_N; i++) waveX[i] = -12 + i * 7;
+  let WAVE_N = 0;
+  let waveX = new Float32Array(0);
+  let waveY = new Float32Array(0);
+
+  function buildWave() {
+    WAVE_N = Math.ceil((W + 24) / 7) + 1;
+    waveX = new Float32Array(WAVE_N);
+    waveY = new Float32Array(WAVE_N);
+    for (let i = 0; i < WAVE_N; i++) waveX[i] = -12 + i * 7;
+  }
 
   let lavaGradHot = null;
   let lavaGradCold = null;
@@ -4050,19 +4065,55 @@
      自适应
      ========================================================= */
   let resizeQueued = false;
-  function resize() {
-    const padX = 12;
-    const padY = 12;
-    const availW = Math.max(160, window.innerWidth - padX * 2);
-    const availH = Math.max(200, window.innerHeight - padY * 2);
-    const scale = Math.min(availW / W, availH / H);
+  let lastVW = 0;
+  let lastVH = 0;
 
+  // 读 CSS 安全区（刘海 / 底部 home 条），避免 HUD 被遮住
+  const safeProbe = document.createElement('div');
+  safeProbe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;';
+  document.body.appendChild(safeProbe);
+
+  function readInset(prop) {
+    safeProbe.style.height = 'env(' + prop + ', 0px)';
+    const h = safeProbe.getBoundingClientRect().height;
+    safeProbe.style.height = '0px';
+    // 正常刘海 / home 条不会超过 120px，超出说明浏览器不支持 env()，按 0 处理
+    return h > 0 && h < 120 ? Math.round(h) : 0;
+  }
+
+  function resize() {
+    const vw = Math.max(240, window.innerWidth);
+    const vh = Math.max(320, window.innerHeight);
+    if (vw === lastVW && vh === lastVH) return;
+    lastVW = vw;
+    lastVH = vh;
+
+    // 手机 / 窄窗铺满；桌面留 12px 边距，保留掌机感
+    const fullBleed = vw < 820 || vh / vw > 1.2;
+
+    const insetT = fullBleed ? readInset('safe-area-inset-top') : 0;
+    const insetB = fullBleed ? readInset('safe-area-inset-bottom') : 0;
+    const padX = fullBleed ? 0 : 12;
+    const padY = fullBleed ? 0 : 12;
+
+    document.body.style.paddingTop = insetT + 'px';
+    document.body.style.paddingBottom = insetB + 'px';
+
+    const availW = Math.max(200, vw - padX * 2);
+    const availH = Math.max(280, vh - padY * 2 - insetT - insetB);
+
+    // 逻辑高度固定 720；移动端按屏幕比例改逻辑宽度 → 等于铺满，桌面保持经典 480:720
+    H = 720;
+    W = fullBleed ? clamp(Math.round(H * (availW / availH)), 300, 560) : 480;
+
+    const scale = Math.min(availW / W, availH / H);
     const cw = Math.floor(W * scale);
     const chh = Math.floor(H * scale);
 
     stage.style.width = cw + 'px';
     stage.style.height = chh + 'px';
     stage.style.fontSize = (chh / 46).toFixed(2) + 'px';
+    stage.classList.toggle('full', fullBleed);
 
     dprCap = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(cw * dprCap);
@@ -4070,10 +4121,24 @@
     canvas.style.width = cw + 'px';
     canvas.style.height = chh + 'px';
 
+    // 逻辑宽度变了：把已有的平台和玩家夹回新范围内
+    if (platforms.length) {
+      for (let i = 0; i < platforms.length; i++) {
+        const p = platforms[i];
+        const maxX = Math.max(14, W - p.w - 14);
+        p.x = clamp(p.x, 14, maxX);
+        p.baseX = clamp(p.baseX || p.x, 14, maxX);
+        p.range = Math.min(p.range || 0, Math.max(0, (W - p.w) / 2 - 24));
+      }
+    }
+    player.x = clamp(player.x, 8, W - 8 - player.w);
+
     buildBackground();
     buildGrid();
     buildGradients();
     buildLavaGradients();
+    buildWave();
+    buildStars();
   }
 
   function onResize() {
