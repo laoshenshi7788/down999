@@ -635,6 +635,7 @@
   let H = 720;
   const GRAV = 1560;
   const MAX_FALL = 840;
+  const DASH_SPEED = 1020;   // 冲刺是向下俯冲
   // 单次滞空的最大下坠距离，超过直接扣血
   const AIR_LIMIT = 620;
   // 落地冲击超过这个速度判定为重摔
@@ -2545,9 +2546,12 @@
      着陆
      ========================================================= */
   function land(p, impact, fresh) {
+    // 俯冲撞地不算重摔
+    const fromDash = player.dashT > 0;
     const fallDist = player.airLoss;
     player.y = p.y - player.h;
     player.vy = 0;
+    player.dashT = 0;
     player.onGround = true;
     player.ground = p;
     G.lastGroundY = p.y;
@@ -2644,7 +2648,7 @@
     }
 
     // 重摔：落地冲击过大。同一次滞空已被漏板规则罚过就不再叠加
-    if (impact > HEAVY_IMPACT && fallDist > 560 && !player.bounced && !G.missPunished) {
+    if (!fromDash && impact > HEAVY_IMPACT && fallDist > 560 && !player.bounced && !G.missPunished) {
       const before = G.hearts;
       hurt('heavy');
       player.squash = 1;
@@ -2816,12 +2820,7 @@
 
     const dirKey = (keys.left ? -1 : 0) + (keys.right ? 1 : 0);
 
-    if (player.dashT > 0) {
-      // 冲刺期间锁死速度，短促位移
-      player.dashT = Math.max(0, player.dashT - dt);
-      player.vx = player.dashDir * 880;
-      player.face = player.dashDir;
-    } else if (touchX !== null) {
+    if (touchX !== null) {
       // 跟随：手指位置就是目标，距离决定速度
       const cx = player.x + player.w / 2;
       const diff = touchX - cx;
@@ -2869,12 +2868,20 @@
     const gravity = buffs.wing > 0 ? GRAV * 0.34 : GRAV;
 
     const prevBottom = player.y + player.h;
-    player.vy = Math.min(player.vy + gravity * dt, maxFall);
+    if (player.dashT > 0) {
+      player.dashT = Math.max(0, player.dashT - dt);
+      player.vy = DASH_SPEED;
+      // 俯冲落下的距离不算漏板，避免冲完被罚
+      if (player.dashT === 0) player.airStartY = player.y;
+    } else {
+      player.vy = Math.min(player.vy + gravity * dt, maxFall);
+    }
     player.y += player.vy * dt;
     const newBottom = player.y + player.h;
 
     const wasOnGround = player.onGround;
-    if (player.vy >= 0) {
+    // 俯冲期间穿透平台，冲完再正常着陆
+    if (player.vy >= 0 && player.dashT <= 0) {
       player.onGround = false;
       player.ground = null;
       const pcx = player.x + player.w / 2;
@@ -2898,6 +2905,10 @@
       player.airStartY = player.y;
       player.airLoss = 0;
       player.missWarned = false;
+    } else if (player.dashT > 0) {
+      // 俯冲期间不计漏板，冲完重新起算
+      player.airStartY = player.y;
+      player.airLoss = 0;
     } else {
       player.airLoss = Math.max(0, player.y - player.airStartY);
       if (player.airLoss > AIR_LIMIT) {
@@ -3557,12 +3568,12 @@
       ctx.globalAlpha = 1;
     }
 
-    // 冲刺残影
+    // 俯冲残影：向上拖三段，越远越淡
     if (player.dashT > 0) {
-      ctx.globalAlpha = 0.22;
-      for (let i = 2; i >= 1; i--) {
+      for (let i = 3; i >= 1; i--) {
+        ctx.globalAlpha = 0.16 - i * 0.04;
         ctx.save();
-        ctx.translate(-player.dashDir * i * 13, 0);
+        ctx.translate(0, -i * 26);
         drawCharacter(ctx, ch.id, skin, 1.32, player.face, player.squash);
         ctx.restore();
       }
